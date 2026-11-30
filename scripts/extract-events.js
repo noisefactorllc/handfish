@@ -193,30 +193,49 @@ export function extractEvents(source) {
     const events = new Map()
     for (const m of [...source.matchAll(re)]) {
         const [, type, name, rest] = m
-        let detailKeys = null
-        if (type === 'CustomEvent') {
-            const detailBody = extractObjectLiteralBody(rest, 'detail')
-            if (detailBody !== null) {
-                detailKeys = splitTopLevelProperties(detailBody)
-                    .map(s => s.trim())
-                    .filter(s => s && !s.startsWith('//'))
-                    .map(s => s.split(':')[0].trim())
-                    .map(s => s.replace(/^['"]|['"]$/g, ''))
-                    .filter(s => s)
-            }
-        }
-        const key = `${name}:${type}`
-        if (events.has(key)) {
-            const existing = events.get(key)
-            if (detailKeys && existing.detailKeys) {
-                const merged = Array.from(new Set([...existing.detailKeys, ...detailKeys]))
-                events.set(key, { ...existing, detailKeys: merged })
-            } else if (detailKeys) {
-                events.set(key, { ...existing, detailKeys })
-            }
-        } else {
-            events.set(key, { name, type, detailKeys })
+        recordEvent(events, type, name, rest)
+    }
+
+    // Also resolve single-parameter wrapper methods like:
+    //   _dispatch(type) { this.dispatchEvent(new Event(type, ...)) }
+    // called with string literals: this._dispatch('input')
+    const helperRe = /([A-Za-z_$][\w$]*)\s*\(\s*([A-Za-z_$][\w$]*)\s*(?:,\s*[^)]*)?\)\s*\{\s*(?:this\.)?dispatchEvent\s*\(\s*new\s+(Event|CustomEvent)\s*\(\s*\2\b([\s\S]*?)\)\s*\)\s*;?\s*\}/g
+    for (const hm of [...source.matchAll(helperRe)]) {
+        const [, helperName, , type, helperRest] = hm
+        const escapedHelper = helperName.replace(/\$/g, '\\$')
+        const callRe = new RegExp(`this\\.${escapedHelper}\\s*\\(\\s*['"]([^'"]+)['"]([^)]*)\\)`, 'g')
+        for (const cm of [...source.matchAll(callRe)]) {
+            const [, name, callRest] = cm
+            recordEvent(events, type, name, `${helperRest} ${callRest}`)
         }
     }
+
     return Array.from(events.values())
+}
+
+function recordEvent(events, type, name, rest) {
+    let detailKeys = null
+    if (type === 'CustomEvent') {
+        const detailBody = extractObjectLiteralBody(rest, 'detail')
+        if (detailBody !== null) {
+            detailKeys = splitTopLevelProperties(detailBody)
+                .map(s => s.trim())
+                .filter(s => s && !s.startsWith('//'))
+                .map(s => s.split(':')[0].trim())
+                .map(s => s.replace(/^['"]|['"]$/g, ''))
+                .filter(s => s)
+        }
+    }
+    const key = `${name}:${type}`
+    if (events.has(key)) {
+        const existing = events.get(key)
+        if (detailKeys && existing.detailKeys) {
+            const merged = Array.from(new Set([...existing.detailKeys, ...detailKeys]))
+            events.set(key, { ...existing, detailKeys: merged })
+        } else if (detailKeys) {
+            events.set(key, { ...existing, detailKeys })
+        }
+    } else {
+        events.set(key, { name, type, detailKeys })
+    }
 }

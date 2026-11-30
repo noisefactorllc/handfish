@@ -1180,6 +1180,20 @@
           "name": "press",
           "type": "CustomEvent",
           "detailKeys": null
+        },
+        {
+          "name": "input",
+          "type": "CustomEvent",
+          "detailKeys": [
+            "value"
+          ]
+        },
+        {
+          "name": "change",
+          "type": "CustomEvent",
+          "detailKeys": [
+            "value"
+          ]
         }
       ],
       "description": null,
@@ -1696,7 +1710,18 @@
           "signature": "set name(val)"
         }
       ],
-      "events": [],
+      "events": [
+        {
+          "name": "input",
+          "type": "Event",
+          "detailKeys": null
+        },
+        {
+          "name": "change",
+          "type": "Event",
+          "detailKeys": null
+        }
+      ],
       "description": "Slider Value Web Component",
       "relatedTags": []
     },
