@@ -84,9 +84,13 @@ function injectStyles() {
     style.id = STYLES_ID
     style.textContent = `
         .hf-about {
-            width: min(720px, 100vw);
+            inset: 0;
+            margin: auto;
+            width: min(720px, 94vw);
             max-width: 720px;
-            min-width: 320px;
+            max-height: 90vh;
+            max-height: 90dvh;
+            min-width: min(320px, 94vw);
             font-family: var(--hf-font-family);
         }
 
@@ -94,6 +98,9 @@ function injectStyles() {
             display: grid;
             grid-template-columns: min(80%, 320px) 1fr;
             align-items: stretch;
+            max-height: inherit;
+            overflow-y: auto;
+            overscroll-behavior: contain;
         }
 
         .hf-about-graphic {
@@ -125,6 +132,8 @@ function injectStyles() {
             color: var(--hf-color-6, var(--hf-text-normal));
         }
 
+        .hf-about-content:focus,
+        .hf-about-content:focus-visible,
         .hf-about-details:focus,
         .hf-about-details:focus-visible {
             outline: none;

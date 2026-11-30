@@ -111,4 +111,78 @@ test.describe('AboutDialog', () => {
         )
         expect(styleCount).toBe(1)
     })
+
+    for (const [label, viewport] of [
+        ['mobile portrait (short)', { width: 390, height: 664 }],
+        ['mobile portrait', { width: 390, height: 844 }],
+        ['mobile landscape', { width: 844, height: 390 }],
+        ['desktop', { width: 1280, height: 720 }],
+    ]) {
+        test(`full dialog is centered and unclipped on ${label}`, async ({ page }) => {
+            await page.setViewportSize(viewport)
+            await page.click('#about-demo-full-btn')
+            const dialog = page.locator('dialog.hf-about')
+            await expect(dialog).toBeVisible()
+            // Wait for open animation (0.2s) to settle so rect isn't mid-scale.
+            await page.waitForTimeout(250)
+
+            const metrics = await dialog.evaluate((el) => {
+                const r = el.getBoundingClientRect()
+                const content = el.querySelector('.hf-about-content')
+                return {
+                    top: r.top,
+                    bottom: r.bottom,
+                    left: r.left,
+                    right: r.right,
+                    width: r.width,
+                    height: r.height,
+                    vpWidth: window.innerWidth,
+                    vpHeight: window.innerHeight,
+                    contentOverflowY: getComputedStyle(content).overflowY,
+                    contentScrollH: content.scrollHeight,
+                    contentClientH: content.clientHeight,
+                }
+            })
+
+            expect(metrics.top).toBeGreaterThanOrEqual(0)
+            expect(metrics.bottom).toBeLessThanOrEqual(metrics.vpHeight)
+            expect(metrics.left).toBeGreaterThanOrEqual(0)
+            expect(metrics.right).toBeLessThanOrEqual(metrics.vpWidth)
+
+            const centerX = (metrics.left + metrics.right) / 2
+            const centerY = (metrics.top + metrics.bottom) / 2
+            expect(Math.abs(centerX - metrics.vpWidth / 2)).toBeLessThanOrEqual(2)
+            expect(Math.abs(centerY - metrics.vpHeight / 2)).toBeLessThanOrEqual(2)
+
+            if (metrics.contentScrollH > metrics.contentClientH) {
+                expect(metrics.contentOverflowY).toBe('auto')
+            }
+        })
+    }
+
+    test('stays centered when the host page resets * { margin: 0 }', async ({ page }) => {
+        await page.addStyleTag({ content: '* { margin: 0; padding: 0; }' })
+        await page.setViewportSize({ width: 390, height: 740 })
+        await page.click('#about-demo-full-btn')
+        const dialog = page.locator('dialog.hf-about')
+        await expect(dialog).toBeVisible()
+        await page.waitForTimeout(250)
+
+        const metrics = await dialog.evaluate((el) => {
+            const r = el.getBoundingClientRect()
+            return {
+                top: r.top,
+                bottom: r.bottom,
+                left: r.left,
+                right: r.right,
+                vpWidth: window.innerWidth,
+                vpHeight: window.innerHeight,
+            }
+        })
+
+        expect(metrics.top).toBeGreaterThanOrEqual(0)
+        expect(metrics.bottom).toBeLessThanOrEqual(metrics.vpHeight)
+        expect(Math.abs((metrics.left + metrics.right) / 2 - metrics.vpWidth / 2)).toBeLessThanOrEqual(2)
+        expect(Math.abs((metrics.top + metrics.bottom) / 2 - metrics.vpHeight / 2)).toBeLessThanOrEqual(2)
+    })
 })

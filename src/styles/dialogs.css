@@ -11,6 +11,8 @@ dialog::backdrop {
     background: var(--hf-backdrop);
     backdrop-filter: var(--hf-glass-blur-sm, blur(4px));
     -webkit-backdrop-filter: var(--hf-glass-blur-sm, blur(4px));
+    overflow: hidden;
+    overscroll-behavior: contain;
 }
 
 /* ============================================================================
@@ -19,9 +21,8 @@ dialog::backdrop {
 
 .hf-dialog {
     position: fixed;
-    top: 50%;
-    left: 50%;
-    translate: -50% -50%;
+    inset: 0;
+    margin: auto;
     padding: 0;
     border: none;
     border-radius: var(--hf-radius-lg, 12px);
@@ -36,7 +37,9 @@ dialog::backdrop {
     color: var(--hf-text-normal);
     max-width: 90vw;
     max-height: 90vh;
+    max-height: 90dvh;
     overflow: hidden;
+    overscroll-behavior: contain;
 }
 
 .hf-dialog[open] {
