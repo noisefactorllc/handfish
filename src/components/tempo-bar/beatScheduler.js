@@ -37,11 +37,13 @@ export class BeatScheduler {
         this._bpm = Math.max(minBpm, Math.min(maxBpm, bpm))
         this._beatIndex = 0
         this._lastBeatMs = 0
+        this._phaseOffset = 0
         this._running = false
         this._timeoutId = null
         this._listeners = []
         this._changeListeners = []
         this._dividerListeners = []
+        this._phaseListeners = []
         this._tapListeners = []
         this._tapTimes = []
         this._tapResetMs = 2000
@@ -76,6 +78,7 @@ export class BeatScheduler {
 
     onChange(cb) { this._changeListeners.push(cb) }
     onDividerChange(cb) { this._dividerListeners.push(cb) }
+    onPhaseChange(cb) { this._phaseListeners.push(cb) }
     onTap(cb) { this._tapListeners.push(cb) }
     onBeat(cb) { this._listeners.push(cb) }
 
@@ -140,23 +143,42 @@ export class BeatScheduler {
 
     /** Restart phase from this moment (used after a tap or BPM change). */
     resetPhase() {
+        this._phaseOffset = 0
         this._lastBeatMs = performance.now()
         this._beatIndex = 0
         this._emit()
+        this._emitPhase({ reset: true })
         if (this._running) {
             if (this._timeoutId) clearTimeout(this._timeoutId)
             this._scheduleNext()
         }
     }
 
+    get phaseOffset() { return this._phaseOffset }
+
     setPhaseOffset(fraction) {
-        const barMs = this.barSeconds() * 1000
-        this._lastBeatMs = performance.now() - (fraction * barMs)
-        this._beatIndex = Math.floor(fraction * 4 * this._divider)
+        const n = Number(fraction)
+        if (!Number.isFinite(n)) return
+        const clamped = Math.max(0, Math.min(1, n))
+        const wrapped = clamped === 1 ? 0 : clamped
+        const totalBeats = 4 * this._divider
+        const beatPos = wrapped * totalBeats
+        const beatIndex = Math.floor(beatPos)
+        const beatFrac = beatPos - beatIndex
+        this._phaseOffset = clamped
+        this._lastBeatMs = performance.now() - (beatFrac * this.beatIntervalMs)
+        this._beatIndex = beatIndex
         this._emit()
+        this._emitPhase({ reset: false })
         if (this._running) {
             if (this._timeoutId) clearTimeout(this._timeoutId)
             this._scheduleNext()
+        }
+    }
+
+    _emitPhase(meta) {
+        for (const cb of this._phaseListeners) {
+            try { cb(this._phaseOffset, meta) } catch (err) { console.error(err) }
         }
     }
 

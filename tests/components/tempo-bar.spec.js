@@ -99,6 +99,63 @@ test.describe('tempo-bar', () => {
         expect(v).toBe(0)
     })
 
+    test('phase slider updates scheduler phaseOffset, emits phasechange, wraps 1 to downbeat, and does not burst beats', async ({ page }) => {
+        const res = await page.evaluate(async () => {
+            const el = document.getElementById('t')
+            const sch = el.scheduler
+            el.bpm = 120
+            el.divider = 4
+            el.start()
+            const events = []
+            const schEvents = []
+            el.addEventListener('phasechange', (e) => events.push(e.detail))
+            sch.onPhaseChange?.((p, meta) => schEvents.push({ phase: p, reset: Boolean(meta?.reset) }))
+
+            const slider = el.querySelector('.tempo-bar__phase-slider')
+            const range = slider.querySelector('input.slider')
+            const setSlider = (v) => {
+                range.value = String(v)
+                range.dispatchEvent(new Event('input', { bubbles: true }))
+            }
+
+            let beatsAfterHalf = 0
+            const onBeat = () => { beatsAfterHalf++ }
+            sch.onBeat(onBeat)
+
+            setSlider(0.5)
+            const atHalf = { phase: el.phase, schPhase: sch.phaseOffset, beatIndex: sch.beatIndex, beatInBar: sch.beatInBar }
+            // Wait 80ms (well under 500ms beat interval at 120 BPM): a broken past-_lastBeatMs
+            // schedule would burst-fire 8 beats immediately.
+            await new Promise((r) => setTimeout(r, 80))
+            const beatsDuringWait = beatsAfterHalf
+
+            setSlider(1)
+            const atOne = { phase: el.phase, schPhase: sch.phaseOffset, beatIndex: sch.beatIndex, beatInBar: sch.beatInBar }
+
+            el.phase = 0.25
+            const atQuarter = { phase: el.phase, sliderVal: Number(slider.value), beatIndex: sch.beatIndex }
+
+            el.resetPhase()
+            const afterReset = { phase: el.phase, sliderVal: Number(slider.value), beatIndex: sch.beatIndex }
+
+            el.stop()
+            return { events, schEvents, atHalf, beatsDuringWait, atOne, atQuarter, afterReset }
+        })
+
+        expect(res.atHalf).toEqual({ phase: 0.5, schPhase: 0.5, beatIndex: 8, beatInBar: 0 })
+        expect(res.beatsDuringWait).toBe(1) // only the synchronous _emit() from setPhaseOffset(0.5), zero burst
+        expect(res.atOne).toEqual({ phase: 1, schPhase: 1, beatIndex: 0, beatInBar: 0 })
+        expect(res.atQuarter).toEqual({ phase: 0.25, sliderVal: 0.25, beatIndex: 4 })
+        expect(res.afterReset).toEqual({ phase: 0, sliderVal: 0, beatIndex: 0 })
+        expect(res.events).toEqual([
+            { phase: 0.5, reset: false },
+            { phase: 1, reset: false },
+            { phase: 0.25, reset: false },
+            { phase: 0, reset: true },
+        ])
+        expect(res.schEvents).toEqual(res.events)
+    })
+
     test('exposes the scheduler and proxied accessors', async ({ page }) => {
         const ok = await page.evaluate(() => {
             const el = document.getElementById('t')

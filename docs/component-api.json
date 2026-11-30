@@ -1696,18 +1696,7 @@
           "signature": "set name(val)"
         }
       ],
-      "events": [
-        {
-          "name": "input",
-          "type": "Event",
-          "detailKeys": null
-        },
-        {
-          "name": "change",
-          "type": "Event",
-          "detailKeys": null
-        }
-      ],
+      "events": [],
       "description": "Slider Value Web Component",
       "relatedTags": []
     },
@@ -1757,6 +1746,18 @@
           "signature": "set divider(v)"
         },
         {
+          "kind": "get",
+          "name": "phase",
+          "static": false,
+          "signature": "get phase()"
+        },
+        {
+          "kind": "set",
+          "name": "phase",
+          "static": false,
+          "signature": "set phase(v)"
+        },
+        {
           "kind": "method",
           "name": "start",
           "static": false,
@@ -1800,6 +1801,14 @@
           "type": "CustomEvent",
           "detailKeys": [
             "divider"
+          ]
+        },
+        {
+          "name": "phasechange",
+          "type": "CustomEvent",
+          "detailKeys": [
+            "phase",
+            "reset"
           ]
         },
         {

@@ -9,12 +9,13 @@
 //
 // Attributes:  bpm, divider, storage-key, manual (skip auto-start),
 //              min-bpm / max-bpm (default 40 / 300), no-divider, no-phase
-// Properties:  scheduler (the BeatScheduler), bpm, divider
+// Properties:  scheduler (the BeatScheduler), bpm, divider, phase
 // Methods:     start(), stop(), tap(), resetPhase(), barSeconds(),
 //              showBeat(beatInBar) — drive the beat lights from an external clock
-// Events:      'change'  detail {bpm}            — BPM changed (any source)
-//              'dividerchange' detail {divider}  — divider changed
-//              'beat'    detail {bpm, beatIndex, beatInBar, barIndex, isDownbeat}
+// Events:      'change'        detail {bpm}            — BPM changed (any source)
+//              'dividerchange' detail {divider}        — divider changed
+//              'phasechange'   detail {phase, reset}   — phase offset changed or reset
+//              'beat'          detail {bpm, beatIndex, beatInBar, barIndex, isDownbeat}
 import { BeatScheduler, DIVIDER_OPTIONS } from './beatScheduler.js'
 
 const STYLE_ID = 'hf-tempo-bar-styles'
@@ -135,7 +136,7 @@ export class TempoBar extends HTMLElement {
 
     // Phase reset + phase nudge (optional).
     if (this._els.reset) {
-      this._els.reset.addEventListener('click', () => { sch.resetPhase(); if (this._els.phase) this._els.phase.value = 0 })
+      this._els.reset.addEventListener('click', () => sch.resetPhase())
     }
     if (this._els.phase) {
       this._els.phase.addEventListener('input', () => sch.setPhaseOffset(Number(this._els.phase.value)))
@@ -150,6 +151,13 @@ export class TempoBar extends HTMLElement {
     sch.onDividerChange((v) => {
       if (this._els.divider) this._els.divider.setAttribute('value', String(v))
       this.dispatchEvent(new CustomEvent('dividerchange', { detail: { divider: v }, bubbles: true }))
+    })
+    sch.onPhaseChange((v, meta) => {
+      if (this._els.phase) this._els.phase.value = v
+      this.dispatchEvent(new CustomEvent('phasechange', {
+        detail: { phase: v, reset: Boolean(meta?.reset) },
+        bubbles: true,
+      }))
     })
     sch.onTap(() => {
       this._els.tap.classList.add('is-flash')
@@ -174,6 +182,8 @@ export class TempoBar extends HTMLElement {
   set bpm(v) { if (this._scheduler) this._scheduler.bpm = v }
   get divider() { return this._scheduler?.divider }
   set divider(v) { if (this._scheduler) this._scheduler.divider = v }
+  get phase() { return this._scheduler?.phaseOffset ?? 0 }
+  set phase(v) { if (this._scheduler) this._scheduler.setPhaseOffset(v) }
   start() { this._scheduler?.start() }
   stop() { this._scheduler?.stop() }
   tap(now) { return this._scheduler?.tap(now) }
