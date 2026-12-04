@@ -429,9 +429,8 @@ export class AboutDialog {
 
         const labels = this._config.labels
         const parts = []
-        const versionText = nm.version
-            ? String(nm.version).split('-')[0]
-            : labels.unavailable
+        // The engine is named by its whole version: a prerelease keeps its suffix.
+        const versionText = nm.version ? String(nm.version) : labels.unavailable
         parts.push(`<div class="hf-about-noisemaker-heading">${labelSpan(labels.noisemakerEngine)}: ${isolatedValue(versionText)}</div>`)
 
         if (nm.hash) {

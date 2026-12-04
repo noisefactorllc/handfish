@@ -67,6 +67,31 @@ test.describe('AboutDialog', () => {
         await expect(nmLink).toHaveAttribute('href', 'https://github.com/noisefactorllc/noisemaker/tree/f9e8d7c6')
     })
 
+    test('noisemaker engine section keeps a prerelease version from deployment-meta.json', async ({ page }) => {
+        // Applications load engine metadata with setNoisemakerFromUrl. A prerelease
+        // engine is named by its whole version, suffix included.
+        await page.route('**/engine-prerelease/deployment-meta.json', route => route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({
+                git_hash: '12810237647ea0609a2f8a8f1ef4ad0d10ef83d4',
+                date: 1796246818,
+                version: '2.0.0-pre.15',
+            }),
+        }))
+        await page.evaluate(async () => {
+            const { AboutDialog } = await import('/dist/handfish.esm.js')
+            const dialog = new AboutDialog({ name: 'Prerelease App' })
+            await dialog.setNoisemakerFromUrl('/engine-prerelease/deployment-meta.json')
+            dialog.show()
+        })
+        const dialog = page.locator('dialog.hf-about', { hasText: 'Prerelease App' })
+        await expect(dialog).toBeVisible()
+        await expect(dialog.locator('.hf-about-noisemaker-heading')).toHaveText('Noisemaker Engine: 2.0.0-pre.15')
+        await expect(dialog.locator('.hf-about-noisemaker-hash')).toHaveText('Build: 12810237')
+        await expect(dialog.locator('.hf-about-noisemaker-date')).toContainText('Deployed: ')
+    })
+
     test('full dialog shows ecosystem blurb', async ({ page }) => {
         await page.click('#about-demo-full-btn')
         const dialog = page.locator('dialog.hf-about')
