@@ -314,6 +314,13 @@
             padding: var(--hf-space-2) var(--hf-space-5);
             border-radius: var(--hf-radius);
             font-size: var(--hf-size-base);
+            background: var(--hf-bg-base);
+            border-color: var(--hf-accent);
+        }
+
+        .btn-copy-prompt .hf-icon {
+            color: inherit;
+            font-size: var(--hf-size-lg);
         }
 
         /* ── Feature list ── */
@@ -461,7 +468,7 @@
             <p class="hero-subtitle">A modern, accessible component library for creative tools</p>
             <div class="hero-actions">
                 <a href="/examples/" class="btn-demo">Live Demo</a>
-                <button type="button" class="hf-btn btn-copy-prompt" data-prompt="Install the handfish-design skill from https://github.com/noisefactorllc/handfish-design. In Claude Code, run `claude plugin marketplace add noisefactorllc/handfish-design`, then `claude plugin install handfish-design@noisefactor`. In any other agent, or if that fails, clone the repository and copy `skills/handfish-design` into your skills folder. Then read its SKILL.md and use it to help me build with Handfish.">✨ Copy prompt</button>
+                <button type="button" class="hf-btn btn-copy-prompt" data-prompt="Install the handfish-design skill from https://github.com/noisefactorllc/handfish-design. In Claude Code, run `claude plugin marketplace add noisefactorllc/handfish-design`, then `claude plugin install handfish-design@noisefactor`. In any other agent, or if that fails, clone the repository and copy `skills/handfish-design` into your skills folder. Then read its SKILL.md and use it to help me build with Handfish."><span class="hf-icon" aria-hidden="true">auto_awesome</span><span class="btn-copy-prompt-label">Copy prompt</span></button>
             </div>
         </div>
     </div>
@@ -1289,10 +1296,14 @@ document.querySelectorAll('.sidebar a').forEach(a => {
 
 // Copy the agent prompt that installs the handfish-design skill
 const copyPrompt = document.querySelector('.btn-copy-prompt');
+const setCopyPrompt = (icon, label) => {
+    copyPrompt.querySelector('.hf-icon').textContent = icon;
+    copyPrompt.querySelector('.btn-copy-prompt-label').textContent = label;
+};
 copyPrompt.addEventListener('click', () => {
     navigator.clipboard.writeText(copyPrompt.dataset.prompt).then(() => {
-        copyPrompt.textContent = '✓ Copied';
-        setTimeout(() => { copyPrompt.textContent = '✨ Copy prompt'; }, 2000);
+        setCopyPrompt('check', 'Copied');
+        setTimeout(() => setCopyPrompt('auto_awesome', 'Copy prompt'), 2000);
     });
 });
 </script>
