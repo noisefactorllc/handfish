@@ -144,3 +144,17 @@ test('a preview that did not load never stops the renderer', async ({ page }) =>
     })
     expect(result).toEqual({ previews: 0, overlay: false })
 })
+
+test('the separate loader file carries only the loader', async ({ page }) => {
+    await mount(page)
+    const result = await page.evaluate(async () => {
+        const loader = await import('/dist/handfish-mosaic-loader.esm.min.js')
+        const [entry] = performance.getEntriesByName(new URL('/dist/handfish-mosaic-loader.esm.min.js', location).href)
+        fill('#0f0', 0, 0, 800, 400)
+        loader.createMosaicLoader(document.querySelector('img'))(source)
+        return { exports: Object.keys(loader), size: [overlay().width, overlay().height], bytes: entry.decodedBodySize }
+    })
+    expect(result.exports).toEqual(['createMosaicLoader'])
+    expect(result.size).toEqual([8, 4])
+    expect(result.bytes).toBeLessThan(4096)
+})

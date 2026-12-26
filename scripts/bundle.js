@@ -13,6 +13,7 @@ import { execSync } from 'child_process'
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const repoRoot = path.resolve(__dirname, '..')
 const entryPoint = path.join(repoRoot, 'src', 'index.js')
+const mosaicLoaderPath = path.join(repoRoot, 'src', 'utils', 'mosaicLoader.js')
 const distDir = path.join(repoRoot, 'dist')
 const tokensCssPath = path.join(repoRoot, 'src', 'styles', 'tokens.css')
 
@@ -68,6 +69,17 @@ async function buildBundle() {
         ...sharedOptions,
         format: 'esm',
         outfile: path.join(distDir, 'handfish.esm.min.js'),
+        minify: true,
+        banner: { js: banner },
+    })
+
+    // The mosaic loader runs before a page's first frame, so it is also
+    // published without the components.
+    await build({
+        ...sharedOptions,
+        entryPoints: [mosaicLoaderPath],
+        format: 'esm',
+        outfile: path.join(distDir, 'handfish-mosaic-loader.esm.min.js'),
         minify: true,
         banner: { js: banner },
     })
@@ -143,6 +155,7 @@ async function buildBundle() {
     console.log('Bundles written to dist/')
     console.log('  - handfish.esm.js')
     console.log('  - handfish.esm.min.js')
+    console.log('  - handfish-mosaic-loader.esm.min.js')
 }
 
 buildBundle().catch((err) => {
