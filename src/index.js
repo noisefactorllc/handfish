@@ -11,6 +11,7 @@ export * from './utils/colorConversions.js'
 export { initializeTooltips } from './utils/tooltips.js'
 export { registerEscapeable, unregisterEscapeable, closeTopmost, hasOpenEscapeables, initEscapeHandler } from './utils/escapeHandler.js'
 export { formatShortcut, isMacPlatform } from './utils/shortcuts.js'
+export { createMosaicLoader } from './utils/mosaicLoader.js'
 
 // Existing components
 export { ToggleSwitch } from './components/toggle-switch/ToggleSwitch.js'

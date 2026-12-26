@@ -2166,6 +2166,13 @@
         "unregisterEscapeable"
       ]
     },
+    "mosaicLoader": {
+      "kind": "utility-functions",
+      "sourceFile": "src/utils/mosaicLoader.js",
+      "exports": [
+        "createMosaicLoader"
+      ]
+    },
     "shortcuts": {
       "kind": "utility-functions",
       "sourceFile": "src/utils/shortcuts.js",
@@ -2357,6 +2364,7 @@
     "applyEditorThemeGlobal",
     "closeTopmost",
     "computeBarSeconds",
+    "createMosaicLoader",
     "dslTokenizer",
     "formatShortcut",
     "hasOpenEscapeables",
