@@ -195,7 +195,7 @@ function fill(c, a) {
     c.fill()
 }
 
-function prepareSurface(canvas, ctx, ink, mini = false) {
+function prepareSurface(canvas, ctx, ink, mini = false, scale = 1) {
     const w = canvas.clientWidth
     const h = canvas.clientHeight
     if (!w || !h) return null
@@ -213,19 +213,22 @@ function prepareSurface(canvas, ctx, ink, mini = false) {
     ctx.lineJoin = 'round'
     ctx.lineCap = 'round'
     ctx.globalAlpha = 1
-    return { c: ctx, w, h, mini }
+    return { c: ctx, w, h, mini, scale }
 }
 
 // ============================================================================
 // Procedural Texture Engines
 // ============================================================================
 
-function drawCurrent({ c, w, h, mini }, t, v0) {
+function drawCurrent({ c, w, h, mini, scale = 1 }, t, v0) {
     const dust = getDust()
     const rand = createPrng(1793 + v0.key)
     const rows = mini ? 19 : 62
-    const cols = mini ? 62 : Math.ceil(clamp(w / 4.9, 98, 300))
-    const R = mini ? 0.46 : clamp(w / 735, 0.78, 1.38)
+    const span = (1 / scale) + 0.38
+    const pMin = 0.5 - span * 0.5
+    const cols = mini ? 62 : Math.ceil(clamp((w / 4.9) * (span / 1.38), 72, 420))
+    const rs = clamp(sqrt(scale), 0.7, 1.6)
+    const R = (mini ? 0.46 : clamp(w / 735, 0.78, 1.38)) * rs
     const k = 0.65 + t * 0.175 + v0.turn * 2.5
     const groups = Array.from({ length: 10 }, () => [])
 
@@ -239,7 +242,7 @@ function drawCurrent({ c, w, h, mini }, t, v0) {
         const chain = []
         for (let i = 0; i < cols; i++) {
             const offset = rand(), dr = rand(), dx = rand() - 0.5, dy = rand() - 0.5
-            const p = ((i + (0.23 + v * 0.035) * t * 4 + v * 5.5) % cols) / cols * 1.38 - 0.19
+            const p = ((i + (0.23 + v * 0.035) * t * 4 + v * 5.5) % cols) / cols * span + pMin
             const a = p * (6.75 + 0.98 * v0.lean) + 0.12 * sin(k * 0.6) + v0.offset * 0.67
             const b = cos(3.5 * p + k * 0.57 + v * 0.8)
             const volume = 0.58 + 0.41 * smoothstep(0.13, 0.72, p)
@@ -249,9 +252,11 @@ function drawCurrent({ c, w, h, mini }, t, v0) {
             const z = cos(a + curl * 0.78 + 0.3 * sin(0.5 * k))
             let dissolving = pow(abs(v), 8) * 0.06 + 0.005 * pow(0.5 + 0.5 * sin(8 * p + curl + k * 0.6 + rowPhase), 8) * dr
             if (offset < 0.05) dissolving += 0.265 * dr
-            const X = (x + dx * dissolving * 0.62) * w
-            const Y = (y + dy * dissolving) * h
-            if (filament) chain.push([x * w, y * h])
+            const sx = 0.5 + (x - 0.5) * scale
+            const sy = 0.61 + (y - 0.61) * scale
+            const X = (sx + dx * dissolving * 0.62 * scale) * w
+            const Y = (sy + dy * dissolving * scale) * h
+            if (filament) chain.push([sx * w, sy * h])
             if (X < 0 || X > w || Y < 0 || Y > h) continue
             const alpha = (0.68 + 0.27 * base + 0.24 * z) * (0.79 + 0.21 * b) * (0.94 + 0.06 * sin(k + rowPhase + p * 10)) * (1 - clamp(dissolving * 3)) * (0.6 + 0.4 * offset)
             const size = R * (1.13 + 0.12 * dr + 0.21 * z + 0.09 * base + (0.026 > offset ? 0.8 : 0))
@@ -269,10 +274,11 @@ function drawCurrent({ c, w, h, mini }, t, v0) {
         }
     }
 
+    const dustSpan = clamp(scale, 0.5, 2)
     for (let i = 0; i < (mini ? 52 : 620); i++) {
         const [x, y, z, p] = dust[i]
         const u = (x + t * (0.002 + 0.002 * z)) % 1
-        const a = (y - 0.5) * (0.45 + u * 0.8) * h + 0.62 * h + sin(7 * u + 0.5 + z + 0.24 * t) * h * 0.17
+        const a = (y - 0.5) * (0.45 + u * 0.8) * h * dustSpan + 0.62 * h + sin(7 * u / dustSpan + 0.5 + z + 0.24 * t) * h * 0.17 * dustSpan
         groups[floor(z * 6)].push(u * w, a, R * (0.4 + p * 0.7))
     }
 
@@ -283,9 +289,10 @@ function drawCurrent({ c, w, h, mini }, t, v0) {
     })
 }
 
-function drawLattice({ c, w, h, mini }, t, v) {
+function drawLattice({ c, w, h, mini, scale = 1 }, t, v) {
     const dust = getDust()
-    const R = mini ? w * 0.38 : min(h * 0.365, w * 0.233)
+    const R = (mini ? w * 0.38 : min(h * 0.365, w * 0.233)) * scale
+    const rs = clamp(sqrt(scale), 0.7, 1.5)
     const rot = rotate3d(
         -0.47 + 0.13 * sin(0.12 * t) + v.lean * 0.35,
         0.66 + 0.068 * t + v.turn * PI,
@@ -335,7 +342,7 @@ function drawLattice({ c, w, h, mini }, t, v) {
     for (const [[x, y, z], edge, pulse] of points) {
         const hot = smoothstep(0.89, 1, pulse)
         c.beginPath()
-        point(c, x, y, (mini ? 0.53 : 1.05) * (0.83 + z * 0.24 + edge * 0.17 + hot * 0.85))
+        point(c, x, y, (mini ? 0.53 : 1.05) * rs * (0.83 + z * 0.24 + edge * 0.17 + hot * 0.85))
         fill(c, 0.36 + z * 0.116 + edge * 0.084 + 0.36 * hot)
         if (!mini && hot > 0.94 && edge) labels.push([x, y, hot])
     }
@@ -343,7 +350,7 @@ function drawLattice({ c, w, h, mini }, t, v) {
     if (!mini) {
         for (const [x, y, k] of labels) {
             c.beginPath()
-            point(c, x, y, 4.8)
+            point(c, x, y, 4.8 * rs)
             stroke(c, (k - 0.94) * 6, 0.85)
         }
         for (let i = 0; i < 115; i++) {
@@ -357,82 +364,103 @@ function drawLattice({ c, w, h, mini }, t, v) {
     }
 }
 
-function drawCells({ c, w, h, mini }, t, variant) {
-    const pts = []
-    const nx = mini ? 5 : 11
-    const ny = mini ? 4 : Math.round(clamp(h / w * nx, 6, 11))
-    const rand = createPrng(53 + variant.key)
-    const dx = w / nx
-    const dy = h / ny
+function drawCells({ c, w, h, mini, scale = 1 }, t, variant) {
+    const baseNx = mini ? 5 : 11
+    const baseNy = mini ? 4 : Math.round(clamp(h / w * baseNx, 6, 11))
+    const dx = (w / baseNx) * scale
+    const dy = (h / baseNy) * scale
+    const halfX = Math.ceil(w / (2 * dx)) + 2
+    const halfY = Math.ceil(h / (2 * dy)) + 2
+    const strideX = halfX * 2 + 1
+    const strideY = halfY * 2 + 1
+    const pts = new Array(strideX * strideY)
+    const rs = clamp(sqrt(scale), 0.7, 1.5)
 
-    for (let j = -1; j <= ny; j++) {
-        for (let i = -1; i <= nx; i++) {
+    for (let j = -halfY; j <= halfY; j++) {
+        for (let i = -halfX; i <= halfX; i++) {
+            const hash = (Math.imul(i + 4096, 374761393) ^ Math.imul(j + 4096, 668265263) ^ (53 + variant.key)) >>> 0
+            const rand = createPrng(hash)
             const f = rand() * TAU
-            pts.push([
-                (i + rand() * 0.91 + 0.36 * sin(f + t * 0.14)) * dx,
-                (j + rand() * 0.91 + 0.33 * cos(f * 4.6 + t * 0.12)) * dy,
-                rand(),
+            const jx = rand() * 0.91 - 0.455
+            const jy = rand() * 0.91 - 0.455
+            const a = rand()
+            pts[(j + halfY) * strideX + (i + halfX)] = [
+                w * 0.5 + (i + jx + 0.36 * sin(f + t * 0.14)) * dx,
+                h * 0.5 + (j + jy + 0.33 * cos(f * 4.6 + t * 0.12)) * dy,
+                a,
                 f,
-            ])
+            ]
         }
     }
 
-    for (const [x, y, a, f] of pts) {
-        let poly = [
-            [x - 2 * dx, y - 2 * dy],
-            [x + 2 * dx, y - 2 * dy],
-            [x + 2 * dx, y + 2 * dy],
-            [x - 2 * dx, y + 2 * dy],
-        ]
-        for (const [tx, ty] of pts) {
-            const X = tx - x
-            const Y = ty - y
-            if ((!X && !Y) || abs(X) > dx * 3.4 || abs(Y) > dy * 3.4) continue
-            const cut = []
-            let last = poly[poly.length - 1]
-            const offset = (tx + x) * 0.5 * X + (ty + y) * 0.5 * Y
-            let d0 = last[0] * X + last[1] * Y - offset
-            for (const b of poly) {
-                const d1 = b[0] * X + b[1] * Y - offset
-                if ((d0 <= 0) !== (d1 <= 0)) {
-                    const p = d0 / (d0 - d1)
-                    cut.push([last[0] + (b[0] - last[0]) * p, last[1] + (b[1] - last[1]) * p])
+    for (let gj = 0; gj < strideY; gj++) {
+        for (let gi = 0; gi < strideX; gi++) {
+            const [x, y, a, f] = pts[gj * strideX + gi]
+            if (x < -dx * 1.5 || x > w + dx * 1.5 || y < -dy * 1.5 || y > h + dy * 1.5) continue
+            let poly = [
+                [x - 2 * dx, y - 2 * dy],
+                [x + 2 * dx, y - 2 * dy],
+                [x + 2 * dx, y + 2 * dy],
+                [x - 2 * dx, y + 2 * dy],
+            ]
+            const jStart = max(0, gj - 3)
+            const jEnd = min(strideY - 1, gj + 3)
+            const iStart = max(0, gi - 3)
+            const iEnd = min(strideX - 1, gi + 3)
+            for (let nj = jStart; nj <= jEnd && poly.length; nj++) {
+                for (let ni = iStart; ni <= iEnd && poly.length; ni++) {
+                    if (ni === gi && nj === gj) continue
+                    const [tx, ty] = pts[nj * strideX + ni]
+                    const X = tx - x
+                    const Y = ty - y
+                    if ((!X && !Y) || abs(X) > dx * 3.4 || abs(Y) > dy * 3.4) continue
+                    const cut = []
+                    let last = poly[poly.length - 1]
+                    const offset = (tx + x) * 0.5 * X + (ty + y) * 0.5 * Y
+                    let d0 = last[0] * X + last[1] * Y - offset
+                    for (const b of poly) {
+                        const d1 = b[0] * X + b[1] * Y - offset
+                        if ((d0 <= 0) !== (d1 <= 0)) {
+                            const p = d0 / (d0 - d1)
+                            cut.push([last[0] + (b[0] - last[0]) * p, last[1] + (b[1] - last[1]) * p])
+                        }
+                        if (d1 <= 0) cut.push(b)
+                        last = b
+                        d0 = d1
+                    }
+                    poly = cut
                 }
-                if (d1 <= 0) cut.push(b)
-                last = b
-                d0 = d1
             }
-            poly = cut
-            if (!poly.length) break
-        }
-        if (!poly.length) continue
-        const ripple = 0.5 + 0.5 * sin(f * 0.7 + t * 0.22)
-        c.beginPath()
-        for (const p of poly) c.lineTo(p[0], p[1])
-        c.closePath()
-        fill(c, 0.028 + pow(a, 3) * (0.22 + 0.34 * ripple))
-        stroke(c, 0.29, mini ? 0.52 : 0.87)
-        if (a < 0.69) {
+            if (!poly.length) continue
+            const ripple = 0.5 + 0.5 * sin(f * 0.7 + t * 0.22)
             c.beginPath()
-            point(c, x, y, mini ? 0.8 : 1.4)
-            fill(c, 0.62)
-            if (a < 0.134 && !mini) {
+            for (const p of poly) c.lineTo(p[0], p[1])
+            c.closePath()
+            fill(c, 0.028 + pow(a, 3) * (0.22 + 0.34 * ripple))
+            stroke(c, 0.29, (mini ? 0.52 : 0.87) * rs)
+            if (a < 0.69) {
                 c.beginPath()
-                point(c, x, y, 3.5 + 1.5 * ripple)
-                stroke(c, 0.5, 1)
+                point(c, x, y, (mini ? 0.8 : 1.4) * rs)
+                fill(c, 0.62)
+                if (a < 0.134 && !mini) {
+                    c.beginPath()
+                    point(c, x, y, (3.5 + 1.5 * ripple) * rs)
+                    stroke(c, 0.5, 1)
+                }
             }
         }
     }
 }
 
-function drawRelay({ c, w, h, mini }, t, variant) {
+function drawRelay({ c, w, h, mini, scale = 1 }, t, variant) {
     const dust = getDust()
     const rot = rotate3d(
         0.24 + 0.12 * sin(t * 0.073) + variant.lean * 0.5,
         t * 0.071 - 0.5 + variant.turn * PI,
         -0.19 + variant.offset
     )
-    const R = mini ? w * 0.39 : min(w * 0.27, h * 0.436)
+    const R = (mini ? w * 0.39 : min(w * 0.27, h * 0.436)) * scale
+    const rs = clamp(sqrt(scale), 0.75, 1.5)
     const cx = mini ? w * 0.54 : w * 0.717
     const cy = h * 0.504
     const n = mini ? 35 : 206
@@ -470,20 +498,20 @@ function drawRelay({ c, w, h, mini }, t, variant) {
                 const p = (t * (0.14 + 0.04 * a[5]) + a[5] + b[5]) % 1
                 const q = 1 - p
                 c.beginPath()
-                point(c, a[0] * q * q + 2 * X * q * p + b[0] * p * p, a[1] * q * q + 2 * Y * q * p + b[1] * p * p, rare ? 1.8 : 1.4)
+                point(c, a[0] * q * q + 2 * X * q * p + b[0] * p * p, a[1] * q * q + 2 * Y * q * p + b[1] * p * p, (rare ? 1.8 : 1.4) * rs)
                 fill(c, strength * 2.5 * sin(PI * p))
             }
         }
     }
 
     for (const [x, y, d, , , k] of nodes) {
-        const size = mini ? 0.82 : 1.5 + 0.58 * d + pow(k, 5) * 1.6
+        const size = (mini ? 0.82 : 1.5 + 0.58 * d + pow(k, 5) * 1.6) * rs
         c.beginPath()
         point(c, x, y, size)
         fill(c, 0.69 + d * 0.35)
         if (k > 0.902 && !mini) {
             c.beginPath()
-            point(c, x, y, size + 3.2)
+            point(c, x, y, size + 3.2 * rs)
             stroke(c, 0.53 + d * 0.32, 0.8)
         }
     }
@@ -494,13 +522,13 @@ function drawRelay({ c, w, h, mini }, t, variant) {
             const ang = t * (0.008 + p * 0.018) + a * TAU
             const rad = R * (1.01 + b * 0.68)
             c.beginPath()
-            point(c, cx + cos(ang) * rad, cy + sin(ang) * rad, 0.56 + 0.9 * z)
+            point(c, cx + cos(ang) * rad, cy + sin(ang) * rad, (0.56 + 0.9 * z) * rs)
             fill(c, 0.1 + 0.38 * z)
         }
     }
 }
 
-function drawDrift({ c, w, h, mini }, t, variant) {
+function drawDrift({ c, w, h, mini, scale = 1 }, t, variant) {
     const objects = mini
         ? [[0.5, 0.52, 0.46, 0, 0.6]]
         : [
@@ -522,7 +550,7 @@ function drawDrift({ c, w, h, mini }, t, variant) {
         const px = x0 + scatter() * (kind === 0 ? 0.027 : 0.055)
         const py = y0 + scatter() * 0.057
         const type = kind === 0 || scatter() <= 0 ? kind : 3 - kind
-        const R = sz * min(h, w * 0.7)
+        const R = sz * min(h, w * 0.7) * scale
         const cx = w * px + sin(0.13 * t + phase * 4) * 0.064 * R
         const cy = h * py + sin(t * 0.21 + phase * 2) * 0.09 * R
         const rot = rotate3d(
@@ -620,35 +648,59 @@ function createBloomSim(variant) {
         advance(780)
     }
 
-    const links = new Int32Array(N * 2)
-    const xs = new Float32Array(N * 2)
-    const ys = new Float32Array(N * 2)
+    let links = new Int32Array(N * 2)
+    let xs = new Float32Array(N * 2)
+    let ys = new Float32Array(N * 2)
 
-    function trace(c, limit) {
+    function ensureTraceBuffers(cellCount) {
+        const need = cellCount * 2
+        if (links.length < need) {
+            links = new Int32Array(need)
+            xs = new Float32Array(need)
+            ys = new Float32Array(need)
+        }
+    }
+
+    function traceWindow(c, limit, i0, j0, cols, rows) {
+        const cellCount = cols * rows
+        ensureTraceBuffers(cellCount)
+        const used = cellCount * 2
         c.beginPath()
-        links.fill(-1)
-        for (let j = 0; j < H - 1; j++) {
-            for (let i = 0; i < W - 1; i++) {
-                const k = i + j * W
+        links.fill(-1, 0, used)
+        for (let cj = 0; cj < rows - 1; cj++) {
+            const gj0 = (((j0 + cj) % H) + H) % H
+            const gj1 = (gj0 + 1) % H
+            const row0 = gj0 * W
+            const row1 = gj1 * W
+            const inTop = cj > 0
+            const inBot = cj < rows - 2
+            for (let ci = 0; ci < cols - 1; ci++) {
+                const k = ci + cj * cols
                 const K = 2 * k
-                const tl = i && j ? v[k] - limit : -1
-                const tr = i < W - 2 && j ? v[k + 1] - limit : -1
-                const br = i < W - 2 && j < H - 2 ? v[k + 1 + W] - limit : -1
-                const bl = i && j < H - 2 ? v[k + W] - limit : -1
+                const gi0 = (((i0 + ci) % W) + W) % W
+                const gi1 = (gi0 + 1) % W
+                const inLeft = ci > 0
+                const inRight = ci < cols - 2
+                const tl = inLeft && inTop ? v[gi0 + row0] - limit : -1
+                const tr = inRight && inTop ? v[gi1 + row0] - limit : -1
+                const br = inRight && inBot ? v[gi1 + row1] - limit : -1
+                const bl = inLeft && inBot ? v[gi0 + row1] - limit : -1
                 const A = tl > 0, B = tr > 0, C = br > 0, D = bl > 0
                 if (A === B && B === C && C === D) continue
-                const T = K, R = K + 3, Bt = K + 2 * W, L = K + 1
-                if (A !== B) { xs[T] = i + tl / (tl - tr); ys[T] = j }
-                if (B !== C) { xs[R] = i + 1; ys[R] = j + tr / (tr - br) }
-                if (C !== D) { xs[Bt] = i + bl / (bl - br); ys[Bt] = j + 1 }
-                if (D !== A) { xs[L] = i; ys[L] = j + tl / (tl - bl) }
+                const gx = i0 + ci
+                const gy = j0 + cj
+                const T = K, R = K + 3, Bt = K + 2 * cols, L = K + 1
+                if (A !== B) { xs[T] = gx + tl / (tl - tr); ys[T] = gy }
+                if (B !== C) { xs[R] = gx + 1; ys[R] = gy + tr / (tr - br) }
+                if (C !== D) { xs[Bt] = gx + bl / (bl - br); ys[Bt] = gy + 1 }
+                if (D !== A) { xs[L] = gx; ys[L] = gy + tl / (tl - bl) }
                 if (A && !B) links[T] = !D ? L : !C ? Bt : R
                 if (B && !C) links[R] = !A ? T : !D ? L : Bt
                 if (C && !D) links[Bt] = !B ? R : !A ? T : L
                 if (D && !A) links[L] = !C ? Bt : !B ? R : T
             }
         }
-        for (let i = 0; i < links.length; i++) {
+        for (let i = 0; i < used; i++) {
             if (links[i] === -1) continue
             const start = links[i]
             let k = i
@@ -674,7 +726,7 @@ function createBloomSim(variant) {
     let last = -1
 
     return {
-        paint({ c, w, h, mini }, _t, dt) {
+        paint({ c, w, h, mini, scale: zoom = 1 }, _t, dt) {
             phase += dt * 51
             if (phase >= 1) {
                 const n = floor(phase)
@@ -682,7 +734,8 @@ function createBloomSim(variant) {
                 phase -= n
                 last = -1
             }
-            const s = mini ? w / 113 : max(w / (W - 6), h / (H - 6))
+            const baseS = mini ? w / 113 : max(w / (W - 6), h / (H - 6))
+            const s = baseS * zoom
             const x = (w - W * s) * 0.5
             const y = (h - H * s) * 0.5
             if (!mini) {
@@ -690,23 +743,28 @@ function createBloomSim(variant) {
                 offsetX = x
                 offsetY = y
             }
+            const tiled = W * s < w + 4 * s || H * s < h + 4 * s
+            const i0 = tiled ? floor(-x / s) - 2 : 0
+            const j0 = tiled ? floor(-y / s) - 2 : 0
+            const cols = tiled ? Math.ceil(w / s) + 5 : W
+            const rows = tiled ? Math.ceil(h / s) + 5 : H
             c.save()
             c.translate(x, y)
             c.scale(s, s)
-            trace(c, 0.125)
+            traceWindow(c, 0.125, i0, j0, cols, rows)
             fill(c, 0.2)
             stroke(c, 0.61, (mini ? 0.5 : 1.1) / s)
-            trace(c, 0.238)
+            traceWindow(c, 0.238, i0, j0, cols, rows)
             fill(c, 0.21)
             if (!mini) {
-                trace(c, 0.327)
+                traceWindow(c, 0.327, i0, j0, cols, rows)
                 stroke(c, 0.57, 0.8 / s)
             }
             c.restore()
         },
         seedAt(x, y) {
-            const i = floor((x - offsetX) / scale)
-            const j = floor((y - offsetY) / scale)
+            const i = ((floor((x - offsetX) / scale) % W) + W) % W
+            const j = ((floor((y - offsetY) / scale) % H) + H) % H
             if (i + W * j !== last) {
                 feed(i, j, 4)
                 last = i + W * j
@@ -807,7 +865,7 @@ function createFoldSim(variant) {
     let frac = 0
 
     return {
-        paint({ c, w, h, mini }, t, dt) {
+        paint({ c, w, h, mini, scale = 1 }, t, dt) {
             frac += dt * 11
             while (frac >= 1) {
                 evolve()
@@ -815,7 +873,7 @@ function createFoldSim(variant) {
             }
             c.save()
             c.translate(w * (mini ? 0.52 : 0.713), h * 0.495)
-            const s = mini ? w / 300 : min(h / 345, w / 553)
+            const s = (mini ? w / 300 : min(h / 345, w / 553)) * scale
             c.rotate(t * 0.023 - 0.1)
             c.scale(s, s)
             const draw = (arr, alpha, width) => {
@@ -916,8 +974,9 @@ function createFrostSim(variant) {
     }
 
     return {
-        paint({ c, w, h, mini }, t) {
-            const s = mini ? w / 183 : min(h / 247, w / 386)
+        paint({ c, w, h, mini, scale = 1 }, t) {
+            const s = (mini ? w / 183 : min(h / 247, w / 386)) * scale
+            const sw = 1 / clamp(sqrt(scale), 0.75, 1.5)
             const len = next.length
             const frac = 0.75 - 0.23 * cos(t * 0.069 + 0.99)
             const n = floor(frac * len)
@@ -939,7 +998,7 @@ function createFrostSim(variant) {
                     const q = next[parent]
                     line(c, x, y, q[0], q[1])
                 }
-                stroke(c, 0.48 + i * 0.101, 0.64 + i * 0.28)
+                stroke(c, 0.48 + i * 0.101, (0.64 + i * 0.28) * sw)
             })
             if (!mini) {
                 c.beginPath()
@@ -996,7 +1055,7 @@ function getPreviewRunner(effect, seedValue) {
  *
  * @param {HTMLCanvasElement} canvas
  * @param {string} effect
- * @param {{ seed?: number, ink?: string, time?: number }} [options]
+ * @param {{ seed?: number, scale?: number, ink?: string, time?: number }} [options]
  */
 function renderTexturePreview(canvas, effect, options = {}) {
     if (!canvas) return
@@ -1004,8 +1063,10 @@ function renderTexturePreview(canvas, effect, options = {}) {
     if (!ctx) return
     const normalized = normalizeEffect(effect)
     const seedValue = parseSeed(options.seed ?? TEXTURE_DEFAULT_SEEDS[normalized] ?? 0, 0)
+    const rawScale = Number(options.scale)
+    const scaleValue = Number.isFinite(rawScale) ? clamp(rawScale, 0.25, 4) : 1
     const ink = options.ink || getComputedStyle(canvas).color || '#bdd5ff'
-    const surface = prepareSurface(canvas, ctx, ink, true)
+    const surface = prepareSurface(canvas, ctx, ink, true, scaleValue)
     if (!surface) return
     const runner = getPreviewRunner(normalized, seedValue)
     runner.paint(surface, options.time || 0, 0)
@@ -1019,7 +1080,7 @@ const INTERACTIVE_SELECTOR = 'input, button, select, textarea, a, label, slider-
  */
 class TextureSurface extends HTMLElement {
     static get observedAttributes() {
-        return ['effect', 'placement', 'strength', 'speed', 'seed', 'paused', 'solo', 'interactive']
+        return ['effect', 'placement', 'strength', 'scale', 'speed', 'seed', 'paused', 'solo', 'interactive']
     }
 
     constructor() {
@@ -1027,6 +1088,7 @@ class TextureSurface extends HTMLElement {
         this._effect = 'current'
         this._placement = 'panel'
         this._strength = 45
+        this._scale = 1
         this._speed = 0.2
         this._seed = 0
         this._variation = makeVariation(0)
@@ -1170,6 +1232,11 @@ class TextureSurface extends HTMLElement {
                 this._applyOpacity()
                 break
             }
+            case 'scale': {
+                const n = parseFloat(newValue)
+                if (Number.isFinite(n)) this._scale = clamp(n, 0.25, 4)
+                break
+            }
             case 'speed': {
                 const n = parseFloat(newValue)
                 if (Number.isFinite(n)) this._speed = clamp(n, 0.1, 2)
@@ -1213,6 +1280,12 @@ class TextureSurface extends HTMLElement {
     set strength(val) {
         const n = parseFloat(val)
         if (Number.isFinite(n)) this.setAttribute('strength', String(clamp(n, 0, 100)))
+    }
+
+    get scale() { return this._scale }
+    set scale(val) {
+        const n = parseFloat(val)
+        if (Number.isFinite(n)) this.setAttribute('scale', String(clamp(n, 0.25, 4)))
     }
 
     get speed() { return this._speed }
@@ -1293,7 +1366,7 @@ class TextureSurface extends HTMLElement {
     paint(dt = 0) {
         if (!this._canvas || !this._ctx || !this.isConnected) return
         const ink = this._resolveInk()
-        const s = prepareSurface(this._canvas, this._ctx, ink, false)
+        const s = prepareSurface(this._canvas, this._ctx, ink, false, this._scale)
         if (!s) return
 
         const { c, w, h } = s
@@ -1349,6 +1422,10 @@ class TextureSurface extends HTMLElement {
         if (this.hasAttribute('strength')) {
             const n = parseFloat(this.getAttribute('strength'))
             if (Number.isFinite(n)) this._strength = clamp(n, 0, 100)
+        }
+        if (this.hasAttribute('scale')) {
+            const n = parseFloat(this.getAttribute('scale'))
+            if (Number.isFinite(n)) this._scale = clamp(n, 0.25, 4)
         }
         if (this.hasAttribute('speed')) {
             const n = parseFloat(this.getAttribute('speed'))

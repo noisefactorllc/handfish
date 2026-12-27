@@ -1304,7 +1304,7 @@ render(o0)</pre>
                             <button type="button" class="hf-icon-btn tooltip" id="textureSoloBtn" data-title="Texture only" aria-label="Texture only" aria-pressed="false"><span class="hf-icon">fullscreen</span></button>
                         </div>
                     </div>
-                    <texture-surface id="textureStage" class="texture-stage" effect="bloom" placement="panel" strength="45" speed="0.2" seed="0" interactive>
+                    <texture-surface id="textureStage" class="texture-stage" effect="bloom" placement="panel" strength="45" scale="1" speed="0.2" seed="0" interactive>
                         <div class="texture-stage-content">
                             <div>
                                 <div class="texture-stage-title" id="textureTitle">Bloom</div>
@@ -1314,6 +1314,10 @@ render(o0)</pre>
                                 <div class="demo-row">
                                     <span class="demo-label">Strength</span>
                                     <slider-value id="textureStrength" min="0" max="100" step="1" value="45" type="int" strict aria-label="Texture strength"></slider-value>
+                                </div>
+                                <div class="demo-row">
+                                    <span class="demo-label">Scale</span>
+                                    <slider-value id="textureScale" min="0.5" max="3" step="0.05" value="1" strict aria-label="Texture scale"></slider-value>
                                 </div>
                                 <div class="demo-row">
                                     <span class="demo-label">Speed</span>
@@ -1815,6 +1819,7 @@ render(o2, brightness: 1.2)`
         const textureSubtitle = document.getElementById('textureSubtitle')
         const textureControls = document.getElementById('textureControls')
         const textureStrength = document.getElementById('textureStrength')
+        const textureScale = document.getElementById('textureScale')
         const textureSpeed = document.getElementById('textureSpeed')
         const textureSeed = document.getElementById('textureSeed')
         const texturePlayBtn = document.getElementById('texturePlayBtn')
@@ -1896,6 +1901,9 @@ render(o2, brightness: 1.2)`
 
         textureStrength.addEventListener('input', () => {
             textureStage.strength = textureStrength.value
+        })
+        textureScale.addEventListener('input', () => {
+            textureStage.scale = textureScale.value
         })
         textureSpeed.addEventListener('input', () => {
             textureStage.speed = textureSpeed.value

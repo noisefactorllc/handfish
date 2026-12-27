@@ -2014,6 +2014,7 @@
         "effect",
         "placement",
         "strength",
+        "scale",
         "speed",
         "seed",
         "paused",
@@ -2056,6 +2057,18 @@
           "name": "strength",
           "static": false,
           "signature": "set strength(val)"
+        },
+        {
+          "kind": "get",
+          "name": "scale",
+          "static": false,
+          "signature": "get scale()"
+        },
+        {
+          "kind": "set",
+          "name": "scale",
+          "static": false,
+          "signature": "set scale(val)"
         },
         {
           "kind": "get",

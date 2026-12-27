@@ -140,4 +140,84 @@ test.describe('TextureSurface', () => {
             return Math.min(terminal.stage[1] - terminal.stage[2], terminal.swatch[1] - terminal.swatch[2])
         }).toBeGreaterThan(40)
     })
+
+    test('scale updates rendering across all 8 textures, tiles Bloom seamlessly, and keeps Bloom drag aligned', async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: 'reduce' })
+        await page.goto('/examples/')
+        await page.waitForLoadState('networkidle')
+
+        const stage = page.locator('#textureStage')
+        await stage.scrollIntoViewIfNeeded()
+
+        // Scale slider updates the component scale property and attribute
+        const scaleDisplay = page.locator('#textureScale .value-display')
+        await scaleDisplay.click()
+        await page.keyboard.press('ControlOrMeta+A')
+        await page.keyboard.type('1.75')
+        await page.keyboard.press('Enter')
+        expect(await stage.evaluate(el => el.scale)).toBeCloseTo(1.75, 2)
+
+        // Out-of-range value rejected in strict mode
+        await scaleDisplay.click()
+        await page.keyboard.press('ControlOrMeta+A')
+        await page.keyboard.type('9')
+        await page.keyboard.press('Enter')
+        expect(await stage.evaluate(el => el.scale)).toBeCloseTo(1.75, 2)
+
+        // Every texture renders distinct, non-blank pixels at 0.5, 1, and 2.25
+        const checks = await page.evaluate(() => {
+            const el = document.getElementById('textureStage')
+            const cv = el.querySelector('.hf-texture-layer')
+            const effects = [...document.querySelectorAll('#textureSwatches .texture-swatch')].map(b => b.dataset.effect)
+            const hasInk = () => {
+                const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data
+                for (let i = 3; i < d.length; i += 4) if (d[i] > 0) return true
+                return false
+            }
+            const failures = []
+            for (const effect of effects) {
+                el.effect = effect
+                el.scale = 0.5
+                const sSmall = cv.toDataURL()
+                const inkSmall = hasInk()
+                el.scale = 1
+                const sMid = cv.toDataURL()
+                const inkMid = hasInk()
+                el.scale = 2.25
+                const sLarge = cv.toDataURL()
+                const inkLarge = hasInk()
+                if (!inkSmall || !inkMid || !inkLarge || sSmall === sMid || sMid === sLarge) {
+                    failures.push({ effect, inkSmall, inkMid, inkLarge, sameSmall: sSmall === sMid, sameLarge: sMid === sLarge })
+                }
+            }
+            // Bloom at 0.5 fills the right edge continuously (tiled with no blank right margin)
+            el.effect = 'bloom'
+            el.scale = 0.5
+            const d = cv.getContext('2d').getImageData(cv.width - 24, 0, 24, cv.height).data
+            let rightEdgeInk = 0
+            for (let i = 3; i < d.length; i += 4) if (d[i] > 0) rightEdgeInk++
+            return { failures, rightEdgeInk }
+        })
+        expect(checks.failures).toEqual([])
+        expect(checks.rightEdgeInk).toBeGreaterThan(0)
+
+        // Bloom drag-seeding still mutates the canvas cleanly at scale 0.5 and 2.0
+        for (const scaleVal of [0.5, 2.0]) {
+            await stage.evaluate((el, s) => {
+                el.effect = 'bloom'
+                el.seed = 0
+                el.reset()
+                el.scale = s
+            }, scaleVal)
+            expect(await stage.evaluate(el => el.scale)).toBe(scaleVal)
+            const before = await stage.evaluate(el => el.querySelector('.hf-texture-layer').toDataURL())
+            const box = await stage.boundingBox()
+            await page.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.5)
+            await page.mouse.down()
+            await page.mouse.move(box.x + box.width * 0.86, box.y + box.height * 0.58, { steps: 3 })
+            await page.mouse.up()
+            const after = await stage.evaluate(el => el.querySelector('.hf-texture-layer').toDataURL())
+            expect(after).not.toBe(before)
+        }
+    })
 })
