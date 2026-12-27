@@ -207,6 +207,155 @@
             gap: 0.5rem;
             flex-wrap: wrap;
         }
+        .spinner-status-row {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.625rem 0.875rem;
+            background: var(--hf-bg-base);
+            border: var(--hf-border-width) solid var(--hf-border);
+            border-radius: var(--hf-radius-sm);
+        }
+        .spinner-status-row inline-spinner {
+            width: 14px;
+            height: 14px;
+            color: var(--hf-text-bright);
+        }
+        .spinner-caption {
+            flex: 1;
+            min-width: 0;
+            border: 0;
+            padding: 0.125rem 0.25rem;
+            border-radius: var(--hf-radius-sm);
+            background: transparent;
+            color: var(--hf-text-bright);
+            font-family: var(--hf-font-family);
+            font-size: var(--hf-size-lg);
+            font-weight: var(--hf-weight-semibold);
+            line-height: var(--hf-leading-tight);
+        }
+        .spinner-caption:hover,
+        .spinner-caption:focus {
+            background: color-mix(in srgb, var(--hf-accent) 12%, transparent 88%);
+            outline: none;
+        }
+        .spinner-caption:focus-visible {
+            outline: var(--hf-focus-ring-width) solid var(--hf-focus-ring-color);
+            outline-offset: var(--hf-focus-ring-offset);
+        }
+        .spinner-gallery {
+            display: grid;
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+            gap: 0.5rem;
+        }
+        .spinner-choice {
+            justify-content: flex-start;
+            padding: 0.35rem 0.65rem;
+            text-align: left;
+        }
+        .spinner-choice inline-spinner {
+            width: 16px;
+            height: 16px;
+            color: inherit;
+        }
+        .texture-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+        .texture-stage {
+            min-height: 300px;
+            border: var(--hf-border-width) solid var(--hf-border);
+            border-radius: var(--hf-radius);
+            background: var(--hf-bg-base);
+            color: var(--hf-accent);
+            padding: 1.5rem;
+            display: flex;
+            align-items: center;
+        }
+        .texture-stage-content {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            width: min(320px, 100%);
+            pointer-events: none;
+        }
+        .texture-stage-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 0.625rem;
+            pointer-events: auto;
+        }
+        .texture-stage-title {
+            font-size: var(--hf-size-2xl);
+            font-weight: var(--hf-weight-bold);
+            color: var(--hf-text-bright);
+            line-height: var(--hf-leading-tight);
+        }
+        .texture-stage-subtitle {
+            font-size: var(--hf-size-sm);
+            color: var(--hf-text-dim);
+            margin-top: 0.25rem;
+        }
+        .texture-swatches {
+            display: grid;
+            grid-template-columns: repeat(8, minmax(0, 1fr));
+            gap: 0.625rem;
+        }
+        .texture-swatch {
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            gap: 0.35rem;
+            padding: 0.25rem;
+            background: var(--hf-bg-base);
+            border: var(--hf-border-width) solid var(--hf-border);
+            border-radius: var(--hf-radius-sm);
+            color: var(--hf-text-dim);
+            font-family: var(--hf-font-family);
+            font-size: var(--hf-size-xs);
+            font-weight: var(--hf-weight-medium);
+            cursor: pointer;
+            transition: border-color var(--hf-transition), color var(--hf-transition);
+            text-align: center;
+        }
+        .texture-swatch canvas {
+            width: 100%;
+            aspect-ratio: 1.5;
+            display: block;
+            border-radius: calc(var(--hf-radius-sm) - 1px);
+            background: color-mix(in srgb, var(--hf-bg-surface) 70%, var(--hf-bg-base) 30%);
+            color: var(--hf-accent);
+            transition-property: none;
+        }
+        .texture-swatch:hover {
+            border-color: var(--hf-border-hover);
+            color: var(--hf-text-normal);
+        }
+        .texture-swatch.active {
+            border-color: var(--hf-accent);
+            color: var(--hf-text-bright);
+            font-weight: var(--hf-weight-semibold);
+        }
+        .texture-swatch:focus-visible {
+            outline: var(--hf-focus-ring-width) solid var(--hf-focus-ring-color);
+            outline-offset: var(--hf-focus-ring-offset);
+        }
+        @media (max-width: 900px) {
+            .spinner-gallery {
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+            }
+        }
+        @media (max-width: 640px) {
+            .texture-swatches {
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+            }
+            .spinner-gallery {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
     </style>
 </head>
 <body>
@@ -1072,6 +1221,118 @@ render(o0)</pre>
     </section>
 
     <!-- ================================================================
+         Inline Spinner
+         ================================================================ -->
+    <section class="demo-section" id="inline-spinner-demo">
+        <h2>inline spinner</h2>
+        <div class="demo-grid">
+            <div class="demo-item" id="spinnerStatusCard">
+                <h3>Inline Status</h3>
+                <div class="demo-item-content">
+                    <div class="spinner-status-row" id="spinnerStatusRow">
+                        <inline-spinner id="spinnerPreview" variant="four-dots" period="2.4" angle="0" perspective="55" direction="forward" timing="steady" seed="0"></inline-spinner>
+                        <input type="text" id="spinnerCaption" class="spinner-caption" value="Running" maxlength="28" autocomplete="off" spellcheck="false" aria-label="Status text">
+                    </div>
+                    <div class="hf-toolbar">
+                        <button type="button" class="hf-icon-btn tooltip" id="spinnerPlayBtn" data-title="Pause animation" aria-label="Pause animation"><span class="hf-icon">pause</span></button>
+                        <button type="button" class="hf-icon-btn tooltip" id="spinnerSoloBtn" data-title="Isolate status" aria-label="Isolate status" aria-pressed="false"><span class="hf-icon">fullscreen</span></button>
+                    </div>
+                    <div class="output" id="spinnerOutput">four-dots · 2.4s · forward · steady · seed 0</div>
+                </div>
+            </div>
+            <div class="demo-item wide" id="spinnerMotionCard">
+                <h3>Motion</h3>
+                <div class="demo-item-content">
+                    <div class="demo-row">
+                        <span class="demo-label">Duration</span>
+                        <slider-value id="spinnerPeriod" min="0.6" max="6" step="0.1" value="2.4" strict aria-label="Loop duration"></slider-value>
+                    </div>
+                    <div class="demo-row">
+                        <span class="demo-label">Angle</span>
+                        <slider-value id="spinnerAngle" min="-80" max="80" step="1" value="0" type="int" strict aria-label="View angle"></slider-value>
+                    </div>
+                    <div class="demo-row">
+                        <span class="demo-label">Perspective</span>
+                        <slider-value id="spinnerPerspective" min="0" max="100" step="1" value="55" type="int" strict aria-label="Perspective"></slider-value>
+                    </div>
+                    <div class="demo-row">
+                        <span class="demo-label">Seed</span>
+                        <slider-value id="spinnerSeed" min="-2147483648" max="2147483647" step="1" value="0" type="int" strict aria-label="Spinner seed"></slider-value>
+                    </div>
+                    <div class="demo-row">
+                        <span class="demo-label">Direction</span>
+                        <div class="hf-tabs hf-tabs-pill hf-tabs-compact" id="spinnerDirection" role="group" aria-label="Direction">
+                            <button type="button" class="hf-tab active" data-direction="forward" aria-pressed="true">Forward</button>
+                            <button type="button" class="hf-tab" data-direction="reverse" aria-pressed="false">Reverse</button>
+                            <button type="button" class="hf-tab" data-direction="alternate" aria-pressed="false">Alternate</button>
+                        </div>
+                    </div>
+                    <div class="demo-row">
+                        <span class="demo-label">Timing</span>
+                        <div class="hf-tabs hf-tabs-pill hf-tabs-compact" id="spinnerTiming" role="group" aria-label="Timing">
+                            <button type="button" class="hf-tab active" data-timing="steady" aria-pressed="true">Steady</button>
+                            <button type="button" class="hf-tab" data-timing="sine" aria-pressed="false">Sine</button>
+                            <button type="button" class="hf-tab" data-timing="bounce" aria-pressed="false">Bounce</button>
+                            <button type="button" class="hf-tab" data-timing="interval" aria-pressed="false">Interval</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="demo-item full-width" id="spinnerGalleryCard">
+                <h3>Styles</h3>
+                <div class="spinner-gallery" id="spinnerGallery" role="group" aria-label="Spinner style"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================================================================
+         Textures (Separate Bundle)
+         ================================================================ -->
+    <section class="demo-section" id="texture-surface-demo">
+        <h2>textures</h2>
+        <div class="demo-grid">
+            <div class="demo-item full-width">
+                <h3>Procedural Surfaces</h3>
+                <div class="demo-item-content">
+                    <div class="texture-bar">
+                        <div class="hf-tabs hf-tabs-pill hf-tabs-compact" id="texturePlacement" role="group" aria-label="Texture placement">
+                            <button type="button" class="hf-tab active" data-placement="panel" aria-pressed="true">Panel</button>
+                            <button type="button" class="hf-tab" data-placement="page" aria-pressed="false">Page</button>
+                        </div>
+                        <div class="hf-toolbar">
+                            <button type="button" class="hf-icon-btn tooltip" id="texturePlayBtn" data-title="Pause animation" aria-label="Pause animation"><span class="hf-icon">pause</span></button>
+                            <button type="button" class="hf-icon-btn tooltip" id="textureSoloBtn" data-title="Texture only" aria-label="Texture only" aria-pressed="false"><span class="hf-icon">fullscreen</span></button>
+                        </div>
+                    </div>
+                    <texture-surface id="textureStage" class="texture-stage" effect="bloom" placement="panel" strength="45" speed="0.2" seed="0" interactive>
+                        <div class="texture-stage-content">
+                            <div>
+                                <div class="texture-stage-title" id="textureTitle">Bloom</div>
+                                <div class="texture-stage-subtitle" id="textureSubtitle">Reaction–diffusion</div>
+                            </div>
+                            <div class="texture-stage-controls" id="textureControls">
+                                <div class="demo-row">
+                                    <span class="demo-label">Strength</span>
+                                    <slider-value id="textureStrength" min="0" max="100" step="1" value="45" type="int" strict aria-label="Texture strength"></slider-value>
+                                </div>
+                                <div class="demo-row">
+                                    <span class="demo-label">Speed</span>
+                                    <slider-value id="textureSpeed" min="0.1" max="2" step="0.1" value="0.2" strict aria-label="Texture speed"></slider-value>
+                                </div>
+                                <div class="demo-row">
+                                    <span class="demo-label">Seed</span>
+                                    <slider-value id="textureSeed" min="-2147483648" max="2147483647" step="1" value="0" type="int" strict aria-label="Texture seed"></slider-value>
+                                </div>
+                            </div>
+                        </div>
+                    </texture-surface>
+                    <div class="texture-swatches" id="textureSwatches" role="group" aria-label="Texture effect"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================================================================
          About Dialog
          ================================================================ -->
     <section class="demo-section" id="about-dialog-demo">
@@ -1120,8 +1381,19 @@ render(o0)</pre>
             CodeEditor,
             applyEditorTheme,
             dslTokenizer,
-            AboutDialog
+            AboutDialog,
+            InlineSpinner,
+            SPINNER_VARIANTS,
+            SPINNER_LABELS
         } from '../dist/handfish.esm.js'
+        import {
+            TextureSurface,
+            renderTexturePreview,
+            TEXTURE_EFFECTS,
+            TEXTURE_LABELS,
+            TEXTURE_SUBTITLES,
+            TEXTURE_DEFAULT_SEEDS
+        } from '../dist/handfish-textures.esm.js'
 
         // Initialize systems
         initializeTooltips()
@@ -1146,6 +1418,7 @@ render(o0)</pre>
             applyEditorTheme(editor1, editorTheme)
             applyEditorTheme(editor2, editorTheme)
             editorThemeMenu.value = editorTheme
+            renderTextureSwatches()
         })
 
         // Toggle output
@@ -1414,6 +1687,275 @@ render(o2, brightness: 1.2)`
 
         document.getElementById('about-demo-btn').addEventListener('click', () => aboutMinimal.show())
         document.getElementById('about-demo-full-btn').addEventListener('click', () => aboutFull.show())
+
+        // Inline Spinner demo
+        const spinnerPreview = document.getElementById('spinnerPreview')
+        const spinnerGallery = document.getElementById('spinnerGallery')
+        const spinnerOutput = document.getElementById('spinnerOutput')
+        const spinnerPeriod = document.getElementById('spinnerPeriod')
+        const spinnerAngle = document.getElementById('spinnerAngle')
+        const spinnerPerspective = document.getElementById('spinnerPerspective')
+        const spinnerSeed = document.getElementById('spinnerSeed')
+        const spinnerPlayBtn = document.getElementById('spinnerPlayBtn')
+        const spinnerSoloBtn = document.getElementById('spinnerSoloBtn')
+        const spinnerMotionCard = document.getElementById('spinnerMotionCard')
+        const spinnerGalleryCard = document.getElementById('spinnerGalleryCard')
+        const spinnerSeeds = Object.fromEntries(SPINNER_VARIANTS.map((v) => [v, 0]))
+        const spinnerItems = new Map()
+        let spinnerActive = 'four-dots'
+        let spinnerSolo = false
+
+        function syncSpinnerControls() {
+            const playing = !spinnerPreview.paused
+            spinnerPlayBtn.dataset.title = playing ? 'Pause animation' : 'Play animation'
+            spinnerPlayBtn.setAttribute('aria-label', playing ? 'Pause animation' : 'Play animation')
+            spinnerPlayBtn.querySelector('.hf-icon').textContent = playing ? 'pause' : 'play_arrow'
+
+            spinnerSoloBtn.setAttribute('aria-pressed', String(spinnerSolo))
+            spinnerSoloBtn.dataset.title = spinnerSolo ? 'Show controls' : 'Isolate status'
+            spinnerSoloBtn.setAttribute('aria-label', spinnerSolo ? 'Show controls' : 'Isolate status')
+            spinnerSoloBtn.querySelector('.hf-icon').textContent = spinnerSolo ? 'fullscreen_exit' : 'fullscreen'
+            spinnerMotionCard.hidden = spinnerSolo
+            spinnerGalleryCard.hidden = spinnerSolo
+
+            for (const [variant, { button }] of spinnerItems) {
+                const selected = variant === spinnerActive
+                button.classList.toggle('hf-btn-primary', selected)
+                button.setAttribute('aria-pressed', String(selected))
+            }
+
+            spinnerOutput.textContent = `${spinnerActive} · ${spinnerPreview.period.toFixed(1)}s · ${spinnerPreview.direction} · ${spinnerPreview.timing} · seed ${spinnerSeeds[spinnerActive]}`
+        }
+
+        function applyToAllSpinners(fn) {
+            fn(spinnerPreview)
+            for (const { el } of spinnerItems.values()) fn(el)
+        }
+
+        for (const variant of SPINNER_VARIANTS) {
+            const button = document.createElement('button')
+            button.type = 'button'
+            button.className = 'hf-btn spinner-choice'
+            button.dataset.variant = variant
+            button.setAttribute('aria-pressed', String(variant === spinnerActive))
+            const el = document.createElement('inline-spinner')
+            el.setAttribute('variant', variant)
+            button.append(el, document.createTextNode(SPINNER_LABELS[variant]))
+            button.addEventListener('click', () => {
+                spinnerActive = variant
+                spinnerPreview.variant = variant
+                const seed = spinnerSeeds[variant]
+                spinnerPreview.seed = seed
+                spinnerSeed.value = seed
+                syncSpinnerControls()
+            })
+            spinnerGallery.appendChild(button)
+            spinnerItems.set(variant, { button, el })
+        }
+
+        spinnerPeriod.addEventListener('input', () => {
+            applyToAllSpinners((el) => { el.period = spinnerPeriod.value })
+            syncSpinnerControls()
+        })
+        spinnerAngle.addEventListener('input', () => {
+            applyToAllSpinners((el) => { el.angle = spinnerAngle.value })
+            syncSpinnerControls()
+        })
+        spinnerPerspective.addEventListener('input', () => {
+            applyToAllSpinners((el) => { el.perspective = spinnerPerspective.value })
+            syncSpinnerControls()
+        })
+        spinnerSeed.addEventListener('input', () => {
+            const seed = spinnerSeed.value
+            spinnerSeeds[spinnerActive] = seed
+            spinnerPreview.seed = seed
+            const item = spinnerItems.get(spinnerActive)
+            if (item) item.el.seed = seed
+            syncSpinnerControls()
+        })
+
+        document.getElementById('spinnerDirection').addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-direction]')
+            if (!btn) return
+            const dir = btn.dataset.direction
+            for (const b of document.querySelectorAll('#spinnerDirection [data-direction]')) {
+                b.setAttribute('aria-pressed', String(b === btn))
+            }
+            applyToAllSpinners((el) => { el.direction = dir })
+            syncSpinnerControls()
+        })
+
+        document.getElementById('spinnerTiming').addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-timing]')
+            if (!btn) return
+            const timing = btn.dataset.timing
+            for (const b of document.querySelectorAll('#spinnerTiming [data-timing]')) {
+                b.setAttribute('aria-pressed', String(b === btn))
+            }
+            applyToAllSpinners((el) => { el.timing = timing })
+            syncSpinnerControls()
+        })
+
+        spinnerPlayBtn.addEventListener('click', () => {
+            const nextPaused = !spinnerPreview.paused
+            applyToAllSpinners((el) => { el.paused = nextPaused })
+            syncSpinnerControls()
+        })
+
+        spinnerSoloBtn.addEventListener('click', () => {
+            spinnerSolo = !spinnerSolo
+            syncSpinnerControls()
+        })
+
+        syncSpinnerControls()
+
+        // Textures demo (separate bundle)
+        const textureStage = document.getElementById('textureStage')
+        const textureTitle = document.getElementById('textureTitle')
+        const textureSubtitle = document.getElementById('textureSubtitle')
+        const textureControls = document.getElementById('textureControls')
+        const textureStrength = document.getElementById('textureStrength')
+        const textureSpeed = document.getElementById('textureSpeed')
+        const textureSeed = document.getElementById('textureSeed')
+        const texturePlayBtn = document.getElementById('texturePlayBtn')
+        const textureSoloBtn = document.getElementById('textureSoloBtn')
+        const textureSwatches = document.getElementById('textureSwatches')
+        const textureSeeds = { ...TEXTURE_DEFAULT_SEEDS }
+        const swatchItems = new Map()
+        let activeTexture = 'bloom'
+        let pendingTextureSeed = 0
+
+        function renderTextureSwatch(effect) {
+            const item = swatchItems.get(effect)
+            if (!item) return
+            renderTexturePreview(item.canvas, effect, { seed: textureSeeds[effect] })
+        }
+
+        function renderTextureSwatches() {
+            for (const effect of TEXTURE_EFFECTS) renderTextureSwatch(effect)
+        }
+
+        function syncTextureUi() {
+            textureTitle.textContent = TEXTURE_LABELS[activeTexture]
+            textureSubtitle.textContent = TEXTURE_SUBTITLES[activeTexture]
+            textureControls.hidden = textureStage.placement !== 'panel'
+
+            const playing = !textureStage.paused
+            texturePlayBtn.dataset.title = playing ? 'Pause animation' : 'Play animation'
+            texturePlayBtn.setAttribute('aria-label', playing ? 'Pause animation' : 'Play animation')
+            texturePlayBtn.querySelector('.hf-icon').textContent = playing ? 'pause' : 'play_arrow'
+
+            const solo = textureStage.solo
+            textureSoloBtn.setAttribute('aria-pressed', String(solo))
+            textureSoloBtn.dataset.title = solo ? 'Show controls' : 'Texture only'
+            textureSoloBtn.setAttribute('aria-label', solo ? 'Show controls' : 'Texture only')
+            textureSoloBtn.querySelector('.hf-icon').textContent = solo ? 'fullscreen_exit' : 'fullscreen'
+
+            for (const [effect, { button }] of swatchItems) {
+                const selected = effect === activeTexture
+                button.classList.toggle('active', selected)
+                button.setAttribute('aria-pressed', String(selected))
+            }
+        }
+
+        for (const effect of TEXTURE_EFFECTS) {
+            const button = document.createElement('button')
+            button.type = 'button'
+            button.className = 'texture-swatch'
+            button.dataset.effect = effect
+            button.setAttribute('aria-label', `${TEXTURE_LABELS[effect]}: ${TEXTURE_SUBTITLES[effect]}`)
+            const cv = document.createElement('canvas')
+            cv.setAttribute('aria-hidden', 'true')
+            const label = document.createElement('span')
+            label.textContent = TEXTURE_LABELS[effect]
+            button.append(cv, label)
+            button.addEventListener('click', () => {
+                clearTimeout(pendingTextureSeed)
+                activeTexture = effect
+                const seed = textureSeeds[effect]
+                textureStage.effect = effect
+                textureStage.seed = seed
+                textureSeed.value = seed
+                syncTextureUi()
+            })
+            textureSwatches.appendChild(button)
+            swatchItems.set(effect, { button, canvas: cv })
+        }
+
+        document.getElementById('texturePlacement').addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-placement]')
+            if (!btn) return
+            const placement = btn.dataset.placement
+            for (const b of document.querySelectorAll('#texturePlacement [data-placement]')) {
+                b.setAttribute('aria-pressed', String(b === btn))
+            }
+            textureStage.placement = placement
+            textureStage.solo = false
+            syncTextureUi()
+        })
+
+        textureStrength.addEventListener('input', () => {
+            textureStage.strength = textureStrength.value
+        })
+        textureSpeed.addEventListener('input', () => {
+            textureStage.speed = textureSpeed.value
+        })
+
+        function applyTextureSeed(effect, value) {
+            textureSeeds[effect] = value
+            if (activeTexture === effect) textureStage.seed = value
+            renderTextureSwatch(effect)
+        }
+
+        textureSeed.addEventListener('input', () => {
+            const effect = activeTexture
+            const value = textureSeed.value
+            clearTimeout(pendingTextureSeed)
+            const delay = effect === 'bloom' ? 160 : (effect === 'fold' || effect === 'frost') ? 40 : 0
+            if (delay) {
+                pendingTextureSeed = setTimeout(() => {
+                    if (activeTexture === effect) applyTextureSeed(effect, value)
+                }, delay)
+            } else {
+                applyTextureSeed(effect, value)
+            }
+        })
+        textureSeed.addEventListener('change', () => {
+            clearTimeout(pendingTextureSeed)
+            applyTextureSeed(activeTexture, textureSeed.value)
+        })
+
+        texturePlayBtn.addEventListener('click', () => {
+            textureStage.paused = !textureStage.paused
+            syncTextureUi()
+        })
+        textureSoloBtn.addEventListener('click', () => {
+            textureStage.solo = !textureStage.solo
+            syncTextureUi()
+        })
+
+        let swatchRepaintRaf = 0
+        function scheduleSwatchRepaint() {
+            if (swatchRepaintRaf) return
+            swatchRepaintRaf = requestAnimationFrame(() => {
+                swatchRepaintRaf = 0
+                renderTextureSwatches()
+            })
+        }
+
+        new ResizeObserver(() => renderTextureSwatches()).observe(textureSwatches)
+        new MutationObserver(() => renderTextureSwatches()).observe(document.documentElement, {
+            attributes: true,
+            attributeFilter: ['data-theme'],
+        })
+        document.addEventListener('transitionend', (e) => {
+            if (e.propertyName !== 'color') return
+            if (e.target === document.documentElement || e.target?.contains?.(textureSwatches)) {
+                scheduleSwatchRepaint()
+            }
+        })
+        syncTextureUi()
+        renderTextureSwatches()
     </script>
 </body>
 </html>

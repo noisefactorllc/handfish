@@ -21,6 +21,7 @@ const MONO_FONT_CSS = `
 
 test.describe('Visual Regression', () => {
     test('examples page - dark mode', async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: 'reduce' })
         await page.goto('/examples/')
         await page.addStyleTag({ content: MONO_FONT_CSS })
         // Wait for fonts and icons to load
@@ -34,7 +35,7 @@ test.describe('Visual Regression', () => {
     })
 
     test('examples page - light mode', async ({ page }) => {
-        await page.emulateMedia({ colorScheme: 'light' })
+        await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
         await page.goto('/examples/')
         await page.addStyleTag({ content: MONO_FONT_CSS })
         await page.waitForLoadState('networkidle')
@@ -47,6 +48,7 @@ test.describe('Visual Regression', () => {
 
     for (const theme of ['cyberpunk', 'earthy', 'corporate', 'organic', 'terminal']) {
         test(`examples page - ${theme} theme`, async ({ page }) => {
+            await page.emulateMedia({ reducedMotion: 'reduce' })
             await page.goto('/examples/')
             await page.addStyleTag({ content: MONO_FONT_CSS })
             await page.waitForLoadState('networkidle')

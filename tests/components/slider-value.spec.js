@@ -234,4 +234,71 @@ test.describe('SliderValue', () => {
         await expect(slider.locator('.value-display')).toHaveText('42')
         expect(await page.evaluate(() => window.invalidEditEvents)).toEqual([])
     })
+
+    test('Escape cancels an in-progress edit without committing', async ({ page }) => {
+        const slider = page.locator('slider-value#slider1')
+        const display = slider.locator('.value-display')
+        await slider.evaluate(el => {
+            el.value = 42
+            window.escapeEvents = []
+            for (const type of ['input', 'change']) {
+                el.addEventListener(type, () => window.escapeEvents.push(type))
+            }
+        })
+        await display.click()
+        await page.keyboard.press('ControlOrMeta+A')
+        await page.keyboard.type('88')
+        await page.keyboard.press('Escape')
+
+        expect(await slider.evaluate(el => el.value)).toBe(42)
+        await expect(display).toHaveText('42')
+        expect(await page.evaluate(() => window.escapeEvents)).toEqual([])
+    })
+
+    test('strict mode rejects fractional and out-of-range typed input instead of clamping', async ({ page }) => {
+        await page.evaluate(() => {
+            document.body.insertAdjacentHTML(
+                'beforeend',
+                '<slider-value id="strict-seed" min="-2147483648" max="2147483647" step="1" value="0" type="int" strict></slider-value>'
+            )
+            const el = document.getElementById('strict-seed')
+            window.strictEvents = []
+            for (const type of ['input', 'change']) {
+                el.addEventListener(type, () => window.strictEvents.push(`${type}:${el.value}`))
+            }
+        })
+        const slider = page.locator('#strict-seed')
+        const display = slider.locator('.value-display')
+
+        const enter = async (text) => {
+            await display.click()
+            await page.keyboard.press('ControlOrMeta+A')
+            await page.keyboard.type(text)
+            await page.keyboard.press('Enter')
+        }
+
+        // Valid negative integer commits
+        await enter('-42')
+        expect(await slider.evaluate(el => el.value)).toBe(-42)
+        await expect(display).toHaveText('-42')
+        expect(await page.evaluate(() => window.strictEvents.splice(0))).toEqual(['input:-42', 'change:-42'])
+
+        // Fractional, out-of-range, and trailing text are rejected without changing value
+        for (const bad of ['12.5', '2147483648', '-2147483649', '10px']) {
+            await enter(bad)
+            expect(await slider.evaluate(el => el.value)).toBe(-42)
+            await expect(display).toHaveText('-42')
+            expect(await page.evaluate(() => window.strictEvents)).toEqual([])
+        }
+
+        // Re-entering the current exact integer emits no events
+        await enter('-42')
+        expect(await page.evaluate(() => window.strictEvents)).toEqual([])
+
+        // Exact signed 32-bit bounds commit cleanly
+        await enter('-2147483648')
+        expect(await slider.evaluate(el => el.value)).toBe(-2147483648)
+        await enter('2147483647')
+        expect(await slider.evaluate(el => el.value)).toBe(2147483647)
+    })
 })

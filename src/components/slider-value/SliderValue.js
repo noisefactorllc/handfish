@@ -84,6 +84,7 @@ if (!document.getElementById(SLIDER_VALUE_STYLES_ID)) {
             color: var(--hf-text-dim, #8fa8ff);
             text-align: right;
             min-width: 2.5em;
+            flex-shrink: 0;
             user-select: none;
             cursor: text;
             outline: none;
@@ -116,7 +117,7 @@ class SliderValue extends HTMLElement {
     static formAssociated = true
 
     static get observedAttributes() {
-        return ['value', 'min', 'max', 'step', 'disabled', 'name', 'type', 'format', 'aria-label', 'aria-labelledby']
+        return ['value', 'min', 'max', 'step', 'disabled', 'name', 'type', 'format', 'strict', 'aria-label', 'aria-labelledby']
     }
 
     constructor() {
@@ -150,6 +151,9 @@ class SliderValue extends HTMLElement {
 
         /** @type {boolean} */
         this._listenersAttached = false
+
+        /** @type {boolean} */
+        this._cancellingEdit = false
     }
 
     connectedCallback() {
@@ -296,6 +300,20 @@ class SliderValue extends HTMLElement {
         }
     }
 
+    /** @returns {boolean} Whether typed input rejects fractional/out-of-range values instead of clamping */
+    get strict() {
+        return this.hasAttribute('strict')
+    }
+
+    /** @param {boolean} val */
+    set strict(val) {
+        if (val) {
+            this.setAttribute('strict', '')
+        } else {
+            this.removeAttribute('strict')
+        }
+    }
+
     get name() {
         return this.getAttribute('name')
     }
@@ -344,16 +362,25 @@ class SliderValue extends HTMLElement {
         // commits on Enter or blur.
         valueDisplay.addEventListener('input', (event) => event.stopPropagation())
 
-        // Handle Enter key on value display
+        // Handle Enter (commit) and Escape (cancel) on value display
         valueDisplay.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') {
                 e.preventDefault()
+                valueDisplay.blur()
+            } else if (e.key === 'Escape') {
+                e.preventDefault()
+                this._cancellingEdit = true
+                this._updateValueDisplay()
                 valueDisplay.blur()
             }
         })
 
         // Handle blur/focus loss on value display
         valueDisplay.addEventListener('blur', () => {
+            if (this._cancellingEdit) {
+                this._cancellingEdit = false
+                return
+            }
             this._processValueDisplayInput()
         })
 
@@ -402,6 +429,51 @@ class SliderValue extends HTMLElement {
         if (!valueDisplay) return
 
         let inputText = valueDisplay.textContent.trim()
+
+        if (this.strict) {
+            let parsed
+            if (this._format === 'percent') {
+                const body = inputText.replace(/%$/, '')
+                if (!/^-?(?:\d+\.?\d*|\.\d+)$/.test(body)) {
+                    this._updateValueDisplay()
+                    return
+                }
+                parsed = Number(body) / 100
+            } else if (this._type === 'int') {
+                if (!/^-?[0-9]+$/.test(inputText)) {
+                    this._updateValueDisplay()
+                    return
+                }
+                parsed = Number(inputText)
+                if (!Number.isInteger(parsed)) {
+                    this._updateValueDisplay()
+                    return
+                }
+            } else {
+                if (!/^-?(?:\d+\.?\d*|\.\d+)$/.test(inputText)) {
+                    this._updateValueDisplay()
+                    return
+                }
+                parsed = Number(inputText)
+            }
+
+            if (!Number.isFinite(parsed) || parsed < this._min || parsed > this._max) {
+                this._updateValueDisplay()
+                return
+            }
+
+            const finalValue = this._type === 'int' ? parsed : Math.round(parsed / this._step) * this._step
+            if (this._value !== finalValue) {
+                this._value = finalValue
+                this._updateSlider()
+                this._updateValueDisplay()
+                this._updateFormValue()
+                this._dispatchChange()
+            } else {
+                this._updateValueDisplay()
+            }
+            return
+        }
 
         // If percent format, strip trailing '%' and convert from percentage
         let inputValue

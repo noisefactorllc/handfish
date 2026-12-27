@@ -440,6 +440,8 @@
     <a href="#vector3d-picker">Vector 3D Picker</a>
     <a href="#code-editor">Code Editor</a>
     <a href="#image-magnifier">Image Magnifier</a>
+    <a href="#inline-spinner">Inline Spinner</a>
+    <a href="#texture-surface">Texture Surface</a>
     <a href="#toast-notifications">Toast Notifications</a>
 
     <div class="sidebar-title">Utilities</div>
@@ -627,6 +629,8 @@ html { font-family: Nunito, 'Nunito Blank'; }
                     <tr><td><code>value</code></td><td>number</td><td><code>0</code></td><td>Current value</td></tr>
                     <tr><td><code>step</code></td><td>number</td><td><code>0.01</code></td><td>Step increment</td></tr>
                     <tr><td><code>type</code></td><td>string</td><td><code>'float'</code></td><td>Value type: <code>int</code> or <code>float</code></td></tr>
+                    <tr><td><code>format</code></td><td>string</td><td><code>null</code></td><td>Display format: <code>percent</code> or omit</td></tr>
+                    <tr><td><code>strict</code></td><td>boolean</td><td><code>false</code></td><td>Reject fractional or out-of-range typed input instead of clamping/rounding</td></tr>
                     <tr><td><code>name</code></td><td>string</td><td><code>''</code></td><td>Form field name</td></tr>
                     <tr><td><code>disabled</code></td><td>boolean</td><td><code>false</code></td><td>Disabled state</td></tr>
                 </tbody>
@@ -947,6 +951,72 @@ editor.setTokenizer(dslTokenizer)</code></pre>
             <ul>
                 <li><code>attachToCanvas(canvas)</code> &mdash; Set the source canvas to magnify</li>
                 <li><code>update(x, y)</code> &mdash; Update magnifier position and render</li>
+            </ul>
+        </div>
+
+        <!-- Inline Spinner -->
+        <div class="component-block" id="inline-spinner">
+            <h3>Inline Spinner</h3>
+            <p>A compact 3D canvas loading indicator sized to sit inline beside stationary status text without shifting layout. Inherits ink color from CSS <code>color</code> and pauses automatically under <code>prefers-reduced-motion</code>.</p>
+<pre><code>&lt;inline-spinner
+    variant="four-dots"
+    period="2.4"
+    direction="forward"
+    timing="steady"
+&gt;&lt;/inline-spinner&gt;</code></pre>
+            <table>
+                <thead><tr><th>Attribute</th><th>Type</th><th>Default</th><th>Description</th></tr></thead>
+                <tbody>
+                    <tr><td><code>variant</code></td><td>string</td><td><code>'four-dots'</code></td><td>Spinner style: <code>four-dots</code>, <code>carousel</code>, <code>helix</code>, <code>sphere</code>, <code>cube</code>, <code>diamond</code>, <code>prism</code>, <code>pyramid</code>, <code>gyroscope</code>, <code>atom</code>, <code>coin</code>, <code>coil</code>, <code>pinwheel</code>, <code>shutters</code>, <code>hourglass</code>, <code>ribbon</code>, <code>vortex</code>, <code>tunnel</code>, <code>wave</code>, <code>knot</code>, <code>cascade</code>, <code>fountain</code>, <code>columns</code>, or <code>shower</code></td></tr>
+                    <tr><td><code>period</code></td><td>number</td><td><code>2.4</code></td><td>Loop duration in seconds (0.2&ndash;30)</td></tr>
+                    <tr><td><code>angle</code></td><td>number</td><td><code>0</code></td><td>View tilt angle in degrees (-80&ndash;80)</td></tr>
+                    <tr><td><code>perspective</code></td><td>number</td><td><code>55</code></td><td>Perspective strength (0&ndash;100)</td></tr>
+                    <tr><td><code>direction</code></td><td>string</td><td><code>'forward'</code></td><td>Playback direction: <code>forward</code>, <code>reverse</code>, or <code>alternate</code></td></tr>
+                    <tr><td><code>timing</code></td><td>string</td><td><code>'steady'</code></td><td>Easing curve: <code>steady</code>, <code>sine</code>, <code>bounce</code>, or <code>interval</code></td></tr>
+                    <tr><td><code>seed</code></td><td>number</td><td><code>0</code></td><td>Signed 32-bit integer seed for starting phase and tilt</td></tr>
+                    <tr><td><code>paused</code></td><td>boolean</td><td><code>false</code></td><td>Pause animation on the current frame</td></tr>
+                </tbody>
+            </table>
+            <h4>Methods</h4>
+            <ul>
+                <li><code>play()</code>: Start or resume animation</li>
+                <li><code>pause()</code>: Pause animation</li>
+                <li><code>reset()</code>: Reset elapsed phase to 0 and repaint</li>
+                <li><code>render(phase)</code>: Render a specific normalized phase (0&ndash;1)</li>
+            </ul>
+        </div>
+
+        <!-- Texture Surface -->
+        <div class="component-block" id="texture-surface">
+            <h3>Texture Surface</h3>
+            <p>Procedural animated 2D canvas background for panels and pages. Published as a separate optional bundle so apps that do not need textures keep the core bundle small.</p>
+<pre><code>import { TextureSurface } from 'https://handfish.noisefactor.io/0/handfish-textures.esm.min.js'</code></pre>
+<pre><code>&lt;texture-surface
+    effect="bloom"
+    placement="panel"
+    strength="45"
+    speed="0.2"
+    seed="0"
+    interactive
+&gt;
+    &lt;!-- panel content --&gt;
+&lt;/texture-surface&gt;</code></pre>
+            <table>
+                <thead><tr><th>Attribute</th><th>Type</th><th>Default</th><th>Description</th></tr></thead>
+                <tbody>
+                    <tr><td><code>effect</code></td><td>string</td><td><code>'current'</code></td><td>Texture: <code>current</code>, <code>lattice</code>, <code>bloom</code>, <code>fold</code>, <code>cells</code>, <code>relay</code>, <code>frost</code>, or <code>drift</code></td></tr>
+                    <tr><td><code>placement</code></td><td>string</td><td><code>'panel'</code></td><td>Masking layout: <code>panel</code> or <code>page</code></td></tr>
+                    <tr><td><code>strength</code></td><td>number</td><td><code>45</code></td><td>Texture opacity strength (0&ndash;100)</td></tr>
+                    <tr><td><code>speed</code></td><td>number</td><td><code>0.2</code></td><td>Playback speed multiplier (0.1&ndash;2)</td></tr>
+                    <tr><td><code>seed</code></td><td>number</td><td><code>0</code></td><td>Signed 32-bit integer seed</td></tr>
+                    <tr><td><code>paused</code></td><td>boolean</td><td><code>false</code></td><td>Pause simulation</td></tr>
+                    <tr><td><code>solo</code></td><td>boolean</td><td><code>false</code></td><td>Hide foreground content and quiet-zone mask</td></tr>
+                    <tr><td><code>interactive</code></td><td>boolean</td><td><code>false</code></td><td>Allow pointer dragging to seed patterns in <code>bloom</code></td></tr>
+                </tbody>
+            </table>
+            <h4>Methods</h4>
+            <ul>
+                <li><code>play()</code> / <code>pause()</code> / <code>reset()</code> / <code>paint(dt)</code> / <code>seedAt(clientX, clientY)</code></li>
             </ul>
         </div>
 

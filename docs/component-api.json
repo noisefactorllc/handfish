@@ -951,6 +951,151 @@
     },
     {
       "kind": "custom-element",
+      "tag": "inline-spinner",
+      "className": "InlineSpinner",
+      "directory": "inline-spinner",
+      "sourceFile": "src/components/inline-spinner/InlineSpinner.js",
+      "formAssociated": false,
+      "observedAttributes": [
+        "variant",
+        "period",
+        "angle",
+        "perspective",
+        "direction",
+        "timing",
+        "seed",
+        "paused",
+        "aria-label",
+        "aria-labelledby"
+      ],
+      "api": [
+        {
+          "kind": "get",
+          "name": "variant",
+          "static": false,
+          "signature": "get variant()"
+        },
+        {
+          "kind": "set",
+          "name": "variant",
+          "static": false,
+          "signature": "set variant(val)"
+        },
+        {
+          "kind": "get",
+          "name": "period",
+          "static": false,
+          "signature": "get period()"
+        },
+        {
+          "kind": "set",
+          "name": "period",
+          "static": false,
+          "signature": "set period(val)"
+        },
+        {
+          "kind": "get",
+          "name": "angle",
+          "static": false,
+          "signature": "get angle()"
+        },
+        {
+          "kind": "set",
+          "name": "angle",
+          "static": false,
+          "signature": "set angle(val)"
+        },
+        {
+          "kind": "get",
+          "name": "perspective",
+          "static": false,
+          "signature": "get perspective()"
+        },
+        {
+          "kind": "set",
+          "name": "perspective",
+          "static": false,
+          "signature": "set perspective(val)"
+        },
+        {
+          "kind": "get",
+          "name": "direction",
+          "static": false,
+          "signature": "get direction()"
+        },
+        {
+          "kind": "set",
+          "name": "direction",
+          "static": false,
+          "signature": "set direction(val)"
+        },
+        {
+          "kind": "get",
+          "name": "timing",
+          "static": false,
+          "signature": "get timing()"
+        },
+        {
+          "kind": "set",
+          "name": "timing",
+          "static": false,
+          "signature": "set timing(val)"
+        },
+        {
+          "kind": "get",
+          "name": "seed",
+          "static": false,
+          "signature": "get seed()"
+        },
+        {
+          "kind": "set",
+          "name": "seed",
+          "static": false,
+          "signature": "set seed(val)"
+        },
+        {
+          "kind": "get",
+          "name": "paused",
+          "static": false,
+          "signature": "get paused()"
+        },
+        {
+          "kind": "set",
+          "name": "paused",
+          "static": false,
+          "signature": "set paused(val)"
+        },
+        {
+          "kind": "method",
+          "name": "play",
+          "static": false,
+          "signature": "play()"
+        },
+        {
+          "kind": "method",
+          "name": "pause",
+          "static": false,
+          "signature": "pause()"
+        },
+        {
+          "kind": "method",
+          "name": "reset",
+          "static": false,
+          "signature": "reset()"
+        },
+        {
+          "kind": "method",
+          "name": "render",
+          "static": false,
+          "signature": "render(phase)"
+        }
+      ],
+      "events": [],
+      "description": "Inline Spinner Web Component",
+      "relatedTags": []
+    },
+    {
+      "kind": "custom-element",
       "tag": "join-session-dialog",
       "className": "JoinSessionDialog",
       "directory": "join-session-dialog",
@@ -1603,6 +1748,7 @@
         "name",
         "type",
         "format",
+        "strict",
         "aria-label",
         "aria-labelledby"
       ],
@@ -1696,6 +1842,18 @@
           "name": "disabled",
           "static": false,
           "signature": "set disabled(val)"
+        },
+        {
+          "kind": "get",
+          "name": "strict",
+          "static": false,
+          "signature": "get strict()"
+        },
+        {
+          "kind": "set",
+          "name": "strict",
+          "static": false,
+          "signature": "set strict(val)"
         },
         {
           "kind": "get",
@@ -1843,6 +2001,155 @@
         }
       ],
       "description": null,
+      "relatedTags": []
+    },
+    {
+      "kind": "custom-element",
+      "tag": "texture-surface",
+      "className": "TextureSurface",
+      "directory": "texture-surface",
+      "sourceFile": "src/components/texture-surface/TextureSurface.js",
+      "formAssociated": false,
+      "observedAttributes": [
+        "effect",
+        "placement",
+        "strength",
+        "speed",
+        "seed",
+        "paused",
+        "solo",
+        "interactive"
+      ],
+      "api": [
+        {
+          "kind": "get",
+          "name": "effect",
+          "static": false,
+          "signature": "get effect()"
+        },
+        {
+          "kind": "set",
+          "name": "effect",
+          "static": false,
+          "signature": "set effect(val)"
+        },
+        {
+          "kind": "get",
+          "name": "placement",
+          "static": false,
+          "signature": "get placement()"
+        },
+        {
+          "kind": "set",
+          "name": "placement",
+          "static": false,
+          "signature": "set placement(val)"
+        },
+        {
+          "kind": "get",
+          "name": "strength",
+          "static": false,
+          "signature": "get strength()"
+        },
+        {
+          "kind": "set",
+          "name": "strength",
+          "static": false,
+          "signature": "set strength(val)"
+        },
+        {
+          "kind": "get",
+          "name": "speed",
+          "static": false,
+          "signature": "get speed()"
+        },
+        {
+          "kind": "set",
+          "name": "speed",
+          "static": false,
+          "signature": "set speed(val)"
+        },
+        {
+          "kind": "get",
+          "name": "seed",
+          "static": false,
+          "signature": "get seed()"
+        },
+        {
+          "kind": "set",
+          "name": "seed",
+          "static": false,
+          "signature": "set seed(val)"
+        },
+        {
+          "kind": "get",
+          "name": "paused",
+          "static": false,
+          "signature": "get paused()"
+        },
+        {
+          "kind": "set",
+          "name": "paused",
+          "static": false,
+          "signature": "set paused(val)"
+        },
+        {
+          "kind": "get",
+          "name": "solo",
+          "static": false,
+          "signature": "get solo()"
+        },
+        {
+          "kind": "set",
+          "name": "solo",
+          "static": false,
+          "signature": "set solo(val)"
+        },
+        {
+          "kind": "get",
+          "name": "interactive",
+          "static": false,
+          "signature": "get interactive()"
+        },
+        {
+          "kind": "set",
+          "name": "interactive",
+          "static": false,
+          "signature": "set interactive(val)"
+        },
+        {
+          "kind": "method",
+          "name": "play",
+          "static": false,
+          "signature": "play()"
+        },
+        {
+          "kind": "method",
+          "name": "pause",
+          "static": false,
+          "signature": "pause()"
+        },
+        {
+          "kind": "method",
+          "name": "reset",
+          "static": false,
+          "signature": "reset()"
+        },
+        {
+          "kind": "method",
+          "name": "seedAt",
+          "static": false,
+          "signature": "seedAt(clientX, clientY)"
+        },
+        {
+          "kind": "method",
+          "name": "paint",
+          "static": false,
+          "signature": "paint(dt = 0)"
+        }
+      ],
+      "events": [],
+      "description": "Texture Surface Web Component",
       "relatedTags": []
     },
     {
@@ -2344,12 +2651,17 @@
     "EDITOR_THEMES",
     "GradientStops",
     "ImageMagnifier",
+    "InlineSpinner",
     "JoinSessionDialog",
     "JustifyButtonGroup",
     "KnobDial",
     "LedMatrix",
     "MenuBar",
     "SEANCE_LOGO_SVG",
+    "SPINNER_DIRECTIONS",
+    "SPINNER_LABELS",
+    "SPINNER_TIMINGS",
+    "SPINNER_VARIANTS",
     "SeanceDialog",
     "SelectDropdown",
     "SessionStatus",

@@ -14,6 +14,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const repoRoot = path.resolve(__dirname, '..')
 const entryPoint = path.join(repoRoot, 'src', 'index.js')
 const mosaicLoaderPath = path.join(repoRoot, 'src', 'utils', 'mosaicLoader.js')
+const texturesEntryPath = path.join(repoRoot, 'src', 'components', 'texture-surface', 'TextureSurface.js')
 const distDir = path.join(repoRoot, 'dist')
 const tokensCssPath = path.join(repoRoot, 'src', 'styles', 'tokens.css')
 
@@ -80,6 +81,26 @@ async function buildBundle() {
         entryPoints: [mosaicLoaderPath],
         format: 'esm',
         outfile: path.join(distDir, 'handfish-mosaic-loader.esm.min.js'),
+        minify: true,
+        banner: { js: banner },
+    })
+
+    // Procedural texture surfaces carry precomputed seed snapshots, so they
+    // publish in their own optional bundle separate from the core library.
+    await build({
+        ...sharedOptions,
+        entryPoints: [texturesEntryPath],
+        format: 'esm',
+        outfile: path.join(distDir, 'handfish-textures.esm.js'),
+        minify: false,
+        banner: { js: banner },
+    })
+
+    await build({
+        ...sharedOptions,
+        entryPoints: [texturesEntryPath],
+        format: 'esm',
+        outfile: path.join(distDir, 'handfish-textures.esm.min.js'),
         minify: true,
         banner: { js: banner },
     })
@@ -156,6 +177,8 @@ async function buildBundle() {
     console.log('  - handfish.esm.js')
     console.log('  - handfish.esm.min.js')
     console.log('  - handfish-mosaic-loader.esm.min.js')
+    console.log('  - handfish-textures.esm.js')
+    console.log('  - handfish-textures.esm.min.js')
 }
 
 buildBundle().catch((err) => {
