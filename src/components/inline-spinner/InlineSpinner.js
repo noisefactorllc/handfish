@@ -217,12 +217,14 @@ function paintSpinnerFrame(canvas, ctx, opts) {
     const dots = []
 
     if (name === 'four-dots') {
-        const pose = rotate3d(0.53 * sin(t), 0.39 * sin(2 * t), t)
-        const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]]
-        const alphas = [0.31, 0.32, 0.63, 0.995]
-        for (let i = 0; i < corners.length; i++) {
-            const [x, y] = corners[i]
-            dots.push([pose(x * 0.47, y * 0.47, 0), 0.307, alphas[i]])
+        const pose = rotate3d(-0.36 * cos(t), 0.36 * sin(t), 0)
+        const bloom = 0.5 - 0.5 * cos(4 * t)
+        for (let i = 0; i < 4; i++) {
+            const a = t + i * PI / 2 + PI / 4
+            const pulse = 0.5 + 0.5 * cos(t - i * PI / 2)
+            const rad = 0.55 + 0.12 * bloom + 0.04 * pulse
+            const z = 0.18 * sin(2 * t + i * PI)
+            dots.push([pose(rad * cos(a), rad * sin(a), z), 0.205 + 0.04 * pulse, 0.52 + 0.48 * pulse])
         }
     } else if (name === 'carousel') {
         const pose = rotate3d(-0.91 + 0.21 * sin(2 * t), 0, -0.28)
