@@ -220,4 +220,47 @@ test.describe('TextureSurface', () => {
             expect(after).not.toBe(before)
         }
     })
+
+    test('Bloom perturbation keeps the reaction-diffusion pattern evolving past equilibrium', async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: 'reduce' })
+        await page.goto('/examples/')
+        await page.waitForLoadState('networkidle')
+
+        const result = await page.evaluate(() => {
+            const el = document.getElementById('textureStage')
+            el.effect = 'bloom'
+            el.seed = 0
+            el.scale = 1
+            el.solo = true
+            el.reset()
+
+            // Advance ~2,550 simulation steps (well past unperturbed lock-in)
+            for (let i = 0; i < 10; i++) el.paint(5)
+
+            const cv = el.querySelector('.hf-texture-layer')
+            const ctx = cv.getContext('2d')
+            const snapA = new Uint8ClampedArray(ctx.getImageData(0, 0, cv.width, cv.height).data)
+
+            // Advance another ~255 simulation steps and measure ongoing motion & pattern balance
+            el.paint(5)
+            const snapB = ctx.getImageData(0, 0, cv.width, cv.height).data
+
+            let changed = 0
+            let inked = 0
+            const pixels = snapB.length / 4
+            for (let i = 3; i < snapB.length; i += 4) {
+                if (snapB[i] > 20) inked++
+                if (Math.abs(snapB[i] - snapA[i]) > 12) changed++
+            }
+            return {
+                inkPct: (100 * inked) / pixels,
+                movedPct: (100 * changed) / pixels,
+            }
+        })
+
+        // Pattern stays balanced (neither extinct nor flooded) and keeps moving meaningfully
+        expect(result.inkPct).toBeGreaterThan(35)
+        expect(result.inkPct).toBeLessThan(75)
+        expect(result.movedPct).toBeGreaterThan(2)
+    })
 })

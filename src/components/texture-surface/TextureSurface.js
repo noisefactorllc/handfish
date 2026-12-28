@@ -156,12 +156,32 @@ function getDust() {
 }
 
 let bloomSeed0Bytes = null
+let bloomTrig = null
 let foldSeed0Shorts = null
 let frostSeed0Order = null
 
 function getBloomSeed0() {
     if (!bloomSeed0Bytes) bloomSeed0Bytes = unpack(BLOOM_INITIAL_B64)
     return bloomSeed0Bytes
+}
+
+function getBloomTrig(W, H) {
+    if (!bloomTrig) {
+        const cosX = new Float32Array(W)
+        const sinX = new Float32Array(W)
+        const cosY = new Float32Array(H)
+        const sinY = new Float32Array(H)
+        for (let x = 0; x < W; x++) {
+            cosX[x] = cos(TAU * x / W)
+            sinX[x] = sin(TAU * x / W)
+        }
+        for (let y = 0; y < H; y++) {
+            cosY[y] = cos(TAU * y / H)
+            sinY[y] = sin(TAU * y / H)
+        }
+        bloomTrig = { cosX, sinX, cosY, sinY }
+    }
+    return bloomTrig
 }
 
 function getFoldSeed0() {
@@ -612,23 +632,100 @@ function createBloomSim(variant) {
         }
     }
 
-    function advance(steps) {
+    function softClear(cx, cy, r, strength) {
+        const r2 = r * r
+        const ix0 = Math.round(cx)
+        const iy0 = Math.round(cy)
+        for (let j = -r; j <= r; j++) {
+            const yy = (((iy0 + j) % H) + H) % H
+            for (let i = -r; i <= r; i++) {
+                const d2 = i * i + j * j
+                if (d2 >= r2) continue
+                const w = 1 - d2 / r2
+                const s = w * w * strength
+                const ix = (((ix0 + i) % W) + W) % W + yy * W
+                u[ix] += (1 - u[ix]) * s
+                v[ix] *= (1 - s)
+            }
+        }
+    }
+
+    const prand = createPrng(9137 + variant.key)
+    const off1x = prand() * W, off1y = prand() * H
+    const off2x = prand() * W, off2y = prand() * H
+    const off3x = prand() * W, off3y = prand() * H
+    const ph1 = prand() * TAU
+    const ph2 = prand() * TAU
+    let runtimeStep = 0
+
+    // Keep the Gray-Scott labyrinth evolving indefinitely without entering the
+    // solid-fill regime: gentle meandering toroidal nutrient pockets open local
+    // clearings that neighboring tendrils regrow into, while a mild kill-rate
+    // shimmer prevents global lock-in.
+    function perturb() {
+        const ramp = min(1, runtimeStep / 120)
+        const s = 0.055 * ramp
+        const t = runtimeStep * 0.012
+        softClear(off1x + runtimeStep * 0.37 + 16 * sin(t * 0.61 + ph1), off1y + runtimeStep * 0.23 + 12 * cos(t * 0.47 + ph2), 7, s)
+        softClear(off2x - runtimeStep * 0.29 + 14 * cos(t * 0.53 + ph2), off2y + runtimeStep * 0.31 + 11 * sin(t * 0.71 + ph1), 7, s * 0.9)
+        softClear(off3x + runtimeStep * 0.19 + 15 * sin(t * 0.43 + ph1 + 2), off3y - runtimeStep * 0.27 + 13 * cos(t * 0.59 + ph2 + 1), 6, s * 0.8)
+
+        if (runtimeStep % 60 === 0) {
+            let sum = 0
+            for (let i = 0; i < N; i++) sum += v[i]
+            if (sum / N < 0.08) {
+                feed(floor(prand() * W), floor(prand() * H), 4)
+            }
+        }
+    }
+
+    function advance(steps, active = false) {
+        const trig = active ? getBloomTrig(W, H) : null
         for (let rep = 0; rep < steps; rep++) {
-            for (let row = 0; row < N; row += W) {
-                const top = row === 0 ? N - W : -W
-                const bottom = row === N - W ? W - N : W
-                for (let i = row; i < row + W; i++) {
-                    const L = i === row ? i + W - 1 : i - 1
-                    const R = i === row + W - 1 ? row : i + 1
-                    const U = u[i]
-                    const V = v[i]
-                    const mix = U * V * V
-                    a[i] = U + 0.16 * (u[L] + u[R] + u[i + top] + u[i + bottom] - 4 * U) - mix + 0.034 * (1 - U)
-                    b[i] = V + 0.08 * (v[L] + v[R] + v[i + top] + v[i + bottom] - 4 * V) + mix - 0.094 * V
+            if (active) {
+                runtimeStep++
+                const ramp = min(1, runtimeStep / 120)
+                const t1 = runtimeStep * 0.0031 + ph1
+                const t2 = runtimeStep * 0.0023 + ph2
+                const ct1 = cos(t1), st1 = sin(t1)
+                const ct2 = cos(t2), st2 = sin(t2)
+                const kAmp = 0.0014 * ramp
+                const { cosX, sinX, cosY, sinY } = trig
+                for (let y = 0, row = 0; y < H; y++, row += W) {
+                    const top = row === 0 ? N - W : -W
+                    const bottom = row === N - W ? W - N : W
+                    const wy = cosY[y] * ct2 + sinY[y] * st2
+                    for (let x = 0; x < W; x++) {
+                        const i = row + x
+                        const L = x === 0 ? i + W - 1 : i - 1
+                        const R = x === W - 1 ? row : i + 1
+                        const U = u[i]
+                        const V = v[i]
+                        const mix = U * V * V
+                        const wx = cosX[x] * ct1 - sinX[x] * st1
+                        const fk = 0.0945 + kAmp * wx * wy
+                        a[i] = U + 0.16 * (u[L] + u[R] + u[i + top] + u[i + bottom] - 4 * U) - mix + 0.034 * (1 - U)
+                        b[i] = V + 0.08 * (v[L] + v[R] + v[i + top] + v[i + bottom] - 4 * V) + mix - fk * V
+                    }
+                }
+            } else {
+                for (let row = 0; row < N; row += W) {
+                    const top = row === 0 ? N - W : -W
+                    const bottom = row === N - W ? W - N : W
+                    for (let i = row; i < row + W; i++) {
+                        const L = i === row ? i + W - 1 : i - 1
+                        const R = i === row + W - 1 ? row : i + 1
+                        const U = u[i]
+                        const V = v[i]
+                        const mix = U * V * V
+                        a[i] = U + 0.16 * (u[L] + u[R] + u[i + top] + u[i + bottom] - 4 * U) - mix + 0.034 * (1 - U)
+                        b[i] = V + 0.08 * (v[L] + v[R] + v[i + top] + v[i + bottom] - 4 * V) + mix - 0.094 * V
+                    }
                 }
             }
             let tmp = u; u = a; a = tmp
             tmp = v; v = b; b = tmp
+            if (active) perturb()
         }
     }
 
@@ -730,7 +827,7 @@ function createBloomSim(variant) {
             phase += dt * 51
             if (phase >= 1) {
                 const n = floor(phase)
-                advance(n)
+                advance(n, true)
                 phase -= n
                 last = -1
             }
