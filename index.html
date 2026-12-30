@@ -66,6 +66,8 @@
     </style>
     <link rel="stylesheet" href="dist/styles/index.css">
     <link rel="stylesheet" href="dist/styles/themes/corporate.css">
+    <link rel="stylesheet" href="https://noisefactor.io/css/copy-prompt.css?v=2b9da7bbcb35">
+    <script type="module" src="https://noisefactor.io/js/copy-prompt.js?v=077647460933"></script>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -472,7 +474,9 @@
             <div class="hero-actions">
                 <a href="/examples/" class="btn-demo">Live Demo</a>
                 <a href="https://github.com/noisefactorllc/handfish" class="hf-btn btn-source">Source</a>
-                <button type="button" class="hf-btn btn-copy-prompt" data-prompt="Install the handfish-design skill from https://github.com/noisefactorllc/handfish-design. In Claude Code, run `claude plugin marketplace add noisefactorllc/handfish-design`, then `claude plugin install handfish-design@noisefactor`. In any other agent, or if that fails, clone the repository and copy `skills/handfish-design` into your skills folder. Then read its SKILL.md and use it to help me build with Handfish."><span class="hf-icon" aria-hidden="true">auto_awesome</span><span class="btn-copy-prompt-label">Copy prompt</span></button>
+                <button type="button" class="hf-btn btn-copy-prompt" data-prompt="Install the handfish-design skill from https://github.com/noisefactorllc/handfish-design. In Claude Code, run `claude plugin marketplace add noisefactorllc/handfish-design`, then `claude plugin install handfish-design@noisefactor`. In any other agent, or if that fails, clone the repository and copy `skills/handfish-design` into your skills folder. Then read its SKILL.md and use it to help me build with Handfish."
+                    data-next-step="Review the instructions to install the handfish-design skill before sending. Then describe the interface you want to build."
+                    aria-haspopup="dialog"><span class="hf-icon" aria-hidden="true">auto_awesome</span>Copy prompt</button>
             </div>
         </div>
     </div>
@@ -1365,19 +1369,6 @@ document.documentElement.dataset.theme =
 document.querySelectorAll('.sidebar a').forEach(a => {
     a.addEventListener('click', () => {
         document.querySelector('.sidebar').classList.remove('open');
-    });
-});
-
-// Copy the agent prompt that installs the handfish-design skill
-const copyPrompt = document.querySelector('.btn-copy-prompt');
-const setCopyPrompt = (icon, label) => {
-    copyPrompt.querySelector('.hf-icon').textContent = icon;
-    copyPrompt.querySelector('.btn-copy-prompt-label').textContent = label;
-};
-copyPrompt.addEventListener('click', () => {
-    navigator.clipboard.writeText(copyPrompt.dataset.prompt).then(() => {
-        setCopyPrompt('check', 'Copied');
-        setTimeout(() => setCopyPrompt('auto_awesome', 'Copy prompt'), 2000);
     });
 });
 </script>
